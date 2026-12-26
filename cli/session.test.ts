@@ -30,23 +30,23 @@ describe('a harness session', () => {
 
     expect(
       await session.exec(
-        'convert --ext --keep-data-uris --mime text/html --text <img\\salt="Logo"\\ssrc="data:image/png;base64,AAAA==">',
+        'convert --ext --keep-data-uris --media-type text/html --text <img\\salt="Logo"\\ssrc="data:image/png;base64,AAAA==">',
       ),
     ).toEqual(['error: missing value for --ext']);
     expect(
       await session.exec(
-        'convert --mime --keep-data-uris --ext .html --text <img\\salt="Logo"\\ssrc="data:image/png;base64,AAAA==">',
+        'convert --media-type --keep-data-uris --ext .html --text <img\\salt="Logo"\\ssrc="data:image/png;base64,AAAA==">',
       ),
-    ).toEqual(['error: missing value for --mime']);
+    ).toEqual(['error: missing value for --media-type']);
     expect(await session.exec('convert --charset --keep-data-uris --ext .txt --text hello')).toEqual([
       'error: missing value for --charset',
     ]);
     expect(await session.exec('convert --hex --ext .txt')).toEqual(['error: missing value for --hex']);
     expect(
-      await session.exec('register-converter Demo --priority specific --ext --mime text/plain --template hi'),
+      await session.exec('register-converter Demo --priority specific --ext --media-type text/plain --template hi'),
     ).toEqual(['error: missing value for --ext']);
-    expect(await session.exec('register-converter Demo --priority specific --mime --template hi')).toEqual([
-      'error: missing value for --mime',
+    expect(await session.exec('register-converter Demo --priority specific --media-type --template hi')).toEqual([
+      'error: missing value for --media-type',
     ]);
   });
 

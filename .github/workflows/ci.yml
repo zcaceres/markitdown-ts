@@ -28,3 +28,5 @@ jobs:
       - run: bun run test
       - run: bun run harness run scenarios
       - run: bun run harness:bun run scenarios
+      - run: bun run parity
+      - run: bun run parity:bun

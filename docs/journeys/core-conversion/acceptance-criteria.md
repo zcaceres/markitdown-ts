@@ -154,6 +154,12 @@ Scenario: Preserve literal inline data URIs in Plain Text and Markdown inputs
   When Library Caller converts the Source Input without data-URI preservation enabled
   Then the Conversion Result preserves the literal inline data URI untouched
 
+@CC-10 @D15 @D18
+Scenario: Preserve late non-ASCII UTF-8 characters after a long ASCII prefix
+  Given a UTF-8 JSON Source Input whose non-ASCII characters appear after more than eight kilobytes of ASCII text
+  When Library Caller converts the Source Input
+  Then the Conversion Result preserves all Unicode characters without replacement characters or mojibake
+
 @CC-11 @D10 @D14
 Scenario: Convert a standard CSV into a Markdown table
   Given a CSV Source Input with a header row and data rows
@@ -171,6 +177,12 @@ Scenario: Escape pipe characters and embedded newlines inside CSV cells
   Given a CSV Source Input containing a quoted cell with a pipe character and an embedded newline
   When Library Caller converts the Source Input
   Then the Conversion Result escapes the pipe and replaces the embedded newline so every row remains a valid Markdown table row
+
+@CC-11 @D14 @D18
+Scenario: Decode a CP932-labeled CSV on runtimes supporting Shift_JIS
+  Given a Shift_JIS encoded CSV Source Input carrying a CP932 character encoding hint in Stream Info on a host runtime with Shift_JIS support
+  When Library Caller converts the Source Input
+  Then the engine normalizes the CP932 alias to its WHATWG equivalent and renders the decoded Unicode Markdown table
 
 @CC-12 @D10 @D16
 Scenario: Convert a Jupyter Notebook with metadata title and kernel language

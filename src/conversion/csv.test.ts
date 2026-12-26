@@ -144,4 +144,39 @@ describe('csvConverter (CC-11, D10, D14, D18)', () => {
       },
     });
   });
+
+  it('normalizes the cp932 charset alias to WHATWG windows-31j on runtimes with Shift_JIS support (CC-11, CC-16, D18)', async () => {
+    // Shift_JIS bytes for "名前\n東京"
+    const cp932Bytes = Uint8Array.from([0x96, 0xbc, 0x91, 0x4f, 0x0a, 0x93, 0x8c, 0x8b, 0x9e]);
+    let supportsShiftJis = true;
+    try {
+      new TextDecoder('windows-31j');
+    } catch {
+      supportsShiftJis = false;
+    }
+
+    const result = await convert(registry(), {
+      kind: 'bytes',
+      bytes: cp932Bytes,
+      streamInfo: { extension: '.csv', charset: 'CP932' },
+    });
+
+    if (supportsShiftJis) {
+      expect(result).toEqual({
+        ok: true,
+        value: {
+          markdown: '| 名前 |\n| --- |\n| 東京 |',
+          warnings: [],
+        },
+      });
+    } else {
+      expect(result).toEqual({
+        ok: false,
+        error: {
+          kind: 'invalid_input',
+          message: 'unrecognized character encoding "CP932"',
+        },
+      });
+    }
+  });
 });

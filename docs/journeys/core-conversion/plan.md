@@ -75,6 +75,12 @@ in progress and a scenario in `scenarios/core-conversion/`.
    feed converter (RSS and Atom parsing, generic XML sniffing, non-feed XML fallthrough, malformed feed immediate stop).
    Covers CC-13, CC-14, CC-17 (malformed RSS/Atom feed refusal). ([runbook](runbook.md),
    `scenarios/core-conversion/04-html-and-rss.txt`)
+5. **Upstream parity and benchmark:** Synced upstream `microsoft/markitdown` v0.1.10 core fixtures into
+   `fixtures/upstream/` with a verified SHA-256 manifest, normalized the `cp932` → `windows-31j` charset alias (`D18`),
+   added prefixed Atom `xmlns:*` sniffing, wired the pure-TS upstream vector parity suite across Node 22 and Bun in CI
+   (`D22`), and added the on-demand Python `markitdown` v0.1.10 differential quality and latency benchmark
+   (`bun run benchmark`). Covers CC-10 (late non-ASCII UTF-8), CC-11 (`cp932` alias), CC-14 (prefixed Atom namespaces),
+   D18, D22. ([runbook](runbook.md), `scenarios/core-conversion/05-upstream-parity-and-benchmark.txt`)
 
 ### Next
 

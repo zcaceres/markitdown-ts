@@ -9,6 +9,9 @@
   "scripts": {
     "harness": "node --disable-warning=ExperimentalWarning cli/main.ts",
     "harness:bun": "bun cli/main.ts",
+    "parity": "node --disable-warning=ExperimentalWarning scripts/parity.ts",
+    "parity:bun": "bun scripts/parity.ts",
+    "benchmark": "node --disable-warning=ExperimentalWarning scripts/benchmark.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",

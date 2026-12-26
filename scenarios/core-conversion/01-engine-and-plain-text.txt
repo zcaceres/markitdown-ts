@@ -8,8 +8,8 @@ media-types: application/atom+xml application/csv application/json application/m
 status: ok
 markdown: "Hello world\n\nSecond line"
 
-# CC-7, CC-10, D4, D8: Convert stream Source Input with only a MIME type hint
-> convert --mime text/plain --stream --text Streamed\stext
+# CC-7, CC-10, D4, D8: Convert stream Source Input with only a media type hint
+> convert --media-type text/plain --stream --text Streamed\stext
 status: ok
 markdown: "Streamed text"
 
@@ -36,11 +36,11 @@ error: unsupported_format: no converter matched the source input
 > convert --ext .txt --charset bogus-999 --text Hello
 error: invalid_input: unrecognized character encoding "bogus-999"
 
-# CC-7, D8, D18, D20: Extract charset parameter from MIME type when no explicit charset hint is set
-> convert --mime text/plain;charset=windows-1252 --hex 636166e9
+# CC-7, D8, D18, D20: Extract charset parameter from media type when no explicit charset hint is set
+> convert --media-type text/plain;charset=windows-1252 --hex 636166e9
 status: ok
 markdown: "café"
 
-# CC-16, D5, D18, D20, I2: Refuse an unrecognized charset extracted from a MIME type parameter
-> convert --mime text/plain;charset=bogus-999 --text Hello
+# CC-16, D5, D18, D20, I2: Refuse an unrecognized charset extracted from a media type parameter
+> convert --media-type text/plain;charset=bogus-999 --text Hello
 error: invalid_input: unrecognized character encoding "bogus-999"

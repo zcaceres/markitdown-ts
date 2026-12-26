@@ -22,13 +22,15 @@ All harness state resets to default built-in fixtures when you run `reset`.
 | `scenarios/core-conversion/02-custom-converters-and-dispatch.txt` | Custom converter registration, derived `Supported Formats` updates, LIFO priority ordering, binary signature sniffing, non-terminal fallback, multi-attempt failure reporting, and terminal-error short-circuiting [CC-2, CC-3, CC-4, CC-5, CC-8, CC-9, CC-17, CC-18] |
 | `scenarios/core-conversion/03-csv-and-ipynb.txt` | Built-in CSV tables (standard, ragged-row padding, escaped pipes and newlines) and Jupyter Notebooks (metadata/H1 title, UTF-8 BOM, string/array cells, kernel language fence, omitted outputs, JSON sniffing, malformed `.ipynb` refusal) [CC-11, CC-12, CC-17] |
 | `scenarios/core-conversion/04-html-and-rss.txt` | Built-in HTML conversion (title extraction, script/style removal, unsafe link stripping, headerless table promotion, inline `data:` URI truncation and `--keep-data-uris`, deep-nesting fallback warning) and RSS/Atom feeds (RSS, Atom, generic XML sniffing, non-feed XML fallthrough, malformed feed immediate refusal) [CC-13, CC-14, CC-17] |
+| `scenarios/core-conversion/05-upstream-parity-and-benchmark.txt` | Upstream v0.1.10 cross-runtime edge cases (`ascii` charset on JSON/notebooks, late non-ASCII UTF-8 text, prefixed Atom namespace sniffing, and binary refusal) [CC-10, CC-12, CC-14, CC-15] |
 
 ```bash
 bun run harness run scenarios/core-conversion      # Node.js >= 22
 bun run harness:bun run scenarios/core-conversion  # Bun cross-runtime check (D1)
+bun run parity                                     # Upstream v0.1.10 fixture vector parity on Node 22 (D22)
+bun run parity:bun                                 # Upstream v0.1.10 fixture vector parity on Bun (D18, D22)
 ```
 
 ## By hand
 
-No manual checks are needed yet: `core-conversion` is pure in-memory conversion logic fully exercised by automated
-scenarios and unit tests.
+- [ ] Run `bun run benchmark` in an environment with Python `markitdown==0.1.10` installed to compare output similarity and median/p95 conversion latency against upstream Python across `fixtures/upstream/` (`D22`).

@@ -15,10 +15,10 @@ status: ok
 markdown: "| Name | Score |\n| --- | --- |\n| Ada | 98 |"
 
 # CC-13, D10, D17: Truncate inline data image URIs by default and preserve them with --keep-data-uris
-> convert --mime text/html --text <p><img\salt="Logo"\ssrc="data:image/png;base64,iVBORw0KGgoAAAANSUhEUg=="></p>
+> convert --media-type text/html --text <p><img\salt="Logo"\ssrc="data:image/png;base64,iVBORw0KGgoAAAANSUhEUg=="></p>
 status: ok
 markdown: "![Logo](data:image/png;base64...)"
-> convert --mime text/html --keep-data-uris --text <p><img\salt="Logo"\ssrc="data:image/png;base64,iVBORw0KGgoAAAANSUhEUg=="></p>
+> convert --media-type text/html --keep-data-uris --text <p><img\salt="Logo"\ssrc="data:image/png;base64,iVBORw0KGgoAAAANSUhEUg=="></p>
 status: ok
 markdown: "![Logo](data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==)"
 
@@ -46,24 +46,24 @@ markdown: "# Dev Feed\nEngineering log\n\n## Shipped v2\nUpdated on: 2026-12-25T
 status: ok
 title: "XML Feed"
 markdown: "# XML Feed\n\n## Entry One\nHello"
-> convert --mime text/xml --text <feed\sxmlns="http://www.w3.org/2005/Atom"><title>Atom\sXML</title><entry><title>Note</title><summary>Brief</summary></entry></feed>
+> convert --media-type text/xml --text <feed\sxmlns="http://www.w3.org/2005/Atom"><title>Atom\sXML</title><entry><title>Note</title><summary>Brief</summary></entry></feed>
 status: ok
 title: "Atom XML"
 markdown: "# Atom XML\n\n## Note\nBrief"
 
 # CC-14, D15, D19: Fall through generic non-feed XML to Plain Text
-> convert --mime application/xml --text <config><mode>strict</mode></config>
+> convert --media-type application/xml --text <config><mode>strict</mode></config>
 status: ok
 markdown: "<config><mode>strict</mode></config>"
 
 # CC-17, D5, D19, I2, I5: Refuse malformed RSS or Atom feeds without falling back to Plain Text or later guesses
 > convert --ext .rss --charset utf-8 --text <rss><channel><title>Broken
 error: conversion_failed: conversion failed (RSS: invalid RSS/Atom feed: malformed XML)
-> convert --mime application/rss+xml --charset utf-8 --text <rss><item><title>No\schannel</title></item></rss>
+> convert --media-type application/rss+xml --charset utf-8 --text <rss><item><title>No\schannel</title></item></rss>
 error: conversion_failed: conversion failed (RSS: invalid RSS/Atom feed: missing channel element in RSS feed)
 > convert --ext .rss --charset utf-8 --text <doc><title>Not\sa\sfeed</title></doc>
 error: conversion_failed: conversion failed (RSS: invalid RSS/Atom feed: expected rss or feed root element)
-> register-converter MockPdf --priority specific --ext .pdf --mime application/pdf --template Sniffed\sPDF
+> register-converter MockPdf --priority specific --ext .pdf --media-type application/pdf --template Sniffed\sPDF
 registered: MockPdf (specific)
 > convert --ext .atom --hex 255044462d312e37
 error: conversion_failed: conversion failed (RSS: invalid RSS/Atom feed: malformed XML)

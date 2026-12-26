@@ -109,6 +109,7 @@ behavior rather than as a `D#`.
 - **Resource safety:** Configurable `Resource Limits` govern archive expansion (defaults: 32 MB member, 128 MB total uncompressed, 10,000 entries, depth 16, 100x compression ratio with 1 MB grace), PDF extraction (defaults: 128 MB input, 100,000 chars/page, 2,000,000 total chars, 10,000,000 output chars), CLI `stdin` size (default: 500 MB), and HTTP fetch timeout and response size (defaults: 30 seconds and 128 MB); exceeding any cap fails explicitly (D6, D13, I3).
 - **Security boundaries:** ExifTool execution is gated on reported version `>= 12.24` (CVE-2021-22204 mitigation) (I4). Remote URL fetching runs with host process privileges by default and accepts caller-supplied URL validator hooks or custom HTTP fetchers for server-side SSRF control (D11).
 - **Deterministic testing:** Time-dependent behaviors (such as HTTP timeouts and YouTube transcript retries) obtain time through the `Clock` port so all scenarios execute deterministically (D1, U3).
+- **Upstream parity and benchmarking:** Supported format journeys verify output fidelity against upstream `microsoft/markitdown` v0.1.10 fixtures and assertion vectors (`fixtures/upstream/`) in CI across Node.js (`>= 22`) and Bun, complemented by an on-demand differential quality and latency benchmark against Python `markitdown` v0.1.10 (D1, D18, D22).
 - **Packaging:** Distributed as the `markitdown-typescript` npm package providing the `markitdown` CLI binary.
 
 ## Invariants
@@ -208,7 +209,7 @@ question is resolved.
 
 ### D18. Host runtime WHATWG TextDecoder and strict charset validation
 
-- **Decided (2026-12-25):** Text decoding in the pure core relies solely on the host runtime's built-in WHATWG `TextDecoder` API with zero extra decoding dependencies under D1, defaulting to UTF-8 when no charset hint is provided. Universal encodings such as UTF-8, UTF-16, ISO-8859-1, and Windows-1252 work across all target runtimes, while legacy CJK tables (such as Shift_JIS) depend on the host runtime's ICU support; supplying any encoding label unsupported by the host runtime returns an invalid-input `Conversion Error` rather than silently decoding with the wrong encoding.
+- **Decided (2026-12-26):** Text decoding in the pure core relies solely on the host runtime's built-in WHATWG `TextDecoder` API with zero extra decoding dependencies under D1, defaulting to UTF-8 when no charset hint is provided. Before constructing `TextDecoder`, common Python codec aliases for WHATWG-supported encodings (specifically `cp932` mapped to `windows-31j`, case-insensitively) are normalized so upstream fixtures decode seamlessly on full-ICU runtimes. Universal encodings such as UTF-8, UTF-16, ISO-8859-1, and Windows-1252 work across all target runtimes, while legacy CJK tables depend on the host runtime's ICU support; supplying any encoding label unsupported by the host runtime returns an invalid-input `Conversion Error` rather than silently decoding with the wrong encoding.
 
 ### D19. Precise structured-format failures stop dispatch immediately
 
@@ -221,6 +222,10 @@ question is resolved.
 ### D21. Isolate unexpected exceptions from converters
 
 - **Decided (2026-12-25):** If a converter throws an unexpected exception while matching (`match`), dispatch treats it as a non-match so remaining converters still run. If a converter throws inside `convert`, dispatch catches the exception and records it as a non-terminal `conversion_failed` attempt so third-party converters cannot crash callers with uncaught exceptions under I2.
+
+### D22. Upstream v0.1.10 fixture parity and differential benchmarking
+
+- **Decided (2026-12-26):** Each format journey syncs its relevant upstream `microsoft/markitdown` v0.1.10 fixtures into `fixtures/upstream/` (with an attribution manifest) and verifies upstream `GENERAL_TEST_VECTORS` / `DATA_URI_TEST_VECTORS` assertions automatically in CI across Node.js (`>= 22`) and Bun (handling CJK runtime availability per D18). An on-demand differential benchmark script (`bun run benchmark`) compares `markitdown-ts` output similarity and latency/throughput side by side against upstream Python `markitdown` v0.1.10 without requiring Python in CI.
 
 ## Undecided Questions
 

@@ -1,5 +1,5 @@
 # CC-2, CC-3, D4, D8, D10: Register a custom specific converter, see it in Supported Formats, and normalize its output
-> register-converter CustomFmt --priority specific --ext .myext --mime application/x-myext --template Custom:\s{{text}}
+> register-converter CustomFmt --priority specific --ext .myext --media-type application/x-myext --template Custom:\s{{text}}
 registered: CustomFmt (specific)
 > supported-formats
 extensions: .atom .cfg .conf .csv .env .htm .html .ini .ipynb .json .jsonl .log .markdown .md .myext .rss .text .toml .txt .xml .yaml .yml
@@ -34,7 +34,7 @@ markdown: "Specific: sample"
 the world is back to its fixtures
 
 # CC-8, D8: Content-sniffed binary signature succeeds when caller extension hint disagrees
-> register-converter MockPdf --priority specific --ext .pdf --mime application/pdf --template Sniffed\sPDF
+> register-converter MockPdf --priority specific --ext .pdf --media-type application/pdf --template Sniffed\sPDF
 registered: MockPdf (specific)
 > convert --ext .unknown --hex 255044462d312e37
 status: ok

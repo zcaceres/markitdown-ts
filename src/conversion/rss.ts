@@ -335,6 +335,67 @@ const elementTextRaw = (element: XmlElement): string => {
 
 const elementText = (element: XmlElement): string => elementTextRaw(element).trim();
 
+const RSS_CONTENT_NS = 'http://purl.org/rss/1.0/modules/content/';
+const DUBLIN_CORE_NS = 'http://purl.org/dc/elements/1.1/';
+
+const collectNamespaces = (
+  element: XmlElement,
+  inherited: ReadonlyMap<string, string>,
+): ReadonlyMap<string, string> => {
+  let map: Map<string, string> | undefined;
+  for (const [key, value] of element.attrs) {
+    if (key === 'xmlns') {
+      if (map === undefined) map = new Map(inherited);
+      map.set('', value.trim());
+    } else if (key.startsWith('xmlns:') && key.length > 6) {
+      if (map === undefined) map = new Map(inherited);
+      map.set(key.slice(6), value.trim());
+    }
+  }
+  return map ?? inherited;
+};
+
+const findChildByNamespace = (
+  parent: XmlElement,
+  namespaces: ReadonlyMap<string, string>,
+  namespaceUri: string,
+  localName: string,
+  fallbackQualifiedName: string,
+): XmlElement | undefined => {
+  const targetLocal = localName.toLowerCase();
+  const fallbackLower = fallbackQualifiedName.toLowerCase();
+  for (const child of parent.children) {
+    if (child.kind !== 'element') continue;
+    const el = child.element;
+    if (localTagName(el.tag) !== targetLocal) continue;
+    const elNamespaces = collectNamespaces(el, namespaces);
+    const colonIdx = el.tag.indexOf(':');
+    const prefix = colonIdx === -1 ? '' : el.tag.slice(0, colonIdx);
+    const resolvedUri = elNamespaces.get(prefix);
+    if (resolvedUri === namespaceUri) {
+      return el;
+    }
+    if (resolvedUri === undefined && el.tag.toLowerCase() === fallbackLower) {
+      return el;
+    }
+  }
+  return undefined;
+};
+
+const elementHtml = (element: XmlElement): string | undefined => {
+  const isXhtml =
+    (element.attrs.get('type') ?? '').trim().toLowerCase() === 'xhtml' ||
+    element.children.some((node) => node.kind === 'element');
+
+  if (isXhtml) {
+    const serialized = element.children.map(serializeXmlNodeAsHtml).join('').trim();
+    return serialized === '' ? undefined : serialized;
+  }
+
+  const text = elementText(element);
+  return text === '' ? undefined : text;
+};
+
 const childText = (parent: XmlElement, name: string): string | undefined => {
   const child = findChild(parent, name);
   if (child === undefined) return undefined;
@@ -344,26 +405,20 @@ const childText = (parent: XmlElement, name: string): string | undefined => {
 
 const childHtml = (parent: XmlElement, name: string): string | undefined => {
   const child = findChild(parent, name);
-  if (child === undefined) return undefined;
-
-  const isXhtml =
-    (child.attrs.get('type') ?? '').trim().toLowerCase() === 'xhtml' ||
-    child.children.some((node) => node.kind === 'element');
-
-  if (isXhtml) {
-    const serialized = child.children.map(serializeXmlNodeAsHtml).join('').trim();
-    return serialized === '' ? undefined : serialized;
-  }
-
-  const text = elementText(child);
-  return text === '' ? undefined : text;
+  return child === undefined ? undefined : elementHtml(child);
 };
 
 const isAtomFeedElement = (root: XmlElement, precise: boolean): boolean => {
   if (localTagName(root.tag) !== 'feed') return false;
   if (precise) return true;
-  const xmlns = (root.attrs.get('xmlns') ?? '').toLowerCase();
-  if (xmlns.includes('atom')) return true;
+  const colonIdx = root.tag.indexOf(':');
+  if (colonIdx !== 0) {
+    const xmlnsAttr = colonIdx === -1 ? 'xmlns' : `xmlns:${root.tag.slice(0, colonIdx)}`;
+    const xmlns = root.attrs.get(xmlnsAttr) ?? '';
+    if (xmlns.toLowerCase().includes('atom')) {
+      return true;
+    }
+  }
   return findChild(root, 'entry') !== undefined;
 };
 
@@ -436,11 +491,18 @@ const renderRssFeed = (
   if (channelDesc !== undefined) headerLines.push(channelDesc);
   if (headerLines.length > 0) blocks.push(headerLines.join('\n'));
 
+  const rootNamespaces = collectNamespaces(root, new Map());
+  const channelNamespaces = collectNamespaces(channel, rootNamespaces);
+
   for (const item of findChildren(channel, 'item')) {
+    const itemNamespaces = collectNamespaces(item, channelNamespaces);
     const itemTitle = childText(item, 'title');
-    const pubDate = childText(item, 'pubDate') ?? childText(item, 'dc:date');
+    const dcDateEl = findChildByNamespace(item, itemNamespaces, DUBLIN_CORE_NS, 'date', 'dc:date');
+    const dcDate = dcDateEl !== undefined ? elementText(dcDateEl) : '';
+    const pubDate = childText(item, 'pubDate') ?? (dcDate !== '' ? dcDate : undefined);
     const descRaw = childHtml(item, 'description');
-    const contentRaw = childHtml(item, 'content:encoded');
+    const contentEl = findChildByNamespace(item, itemNamespaces, RSS_CONTENT_NS, 'encoded', 'content:encoded');
+    const contentRaw = contentEl !== undefined ? elementHtml(contentEl) : undefined;
 
     const itemHeader: string[] = [];
     if (itemTitle !== undefined) itemHeader.push(`## ${itemTitle}`);

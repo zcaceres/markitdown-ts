@@ -45,6 +45,10 @@ export const baseMediaType = (mediaType?: string): string | undefined => {
   return base === undefined || base === '' ? undefined : base;
 };
 
+const CHARSET_ALIASES: Readonly<Record<string, string>> = {
+  cp932: 'windows-31j',
+};
+
 /** Decode raw bytes using the standard WHATWG TextDecoder (D1, D18). */
 export const decodeBytes = (
   bytes: Uint8Array,
@@ -54,8 +58,10 @@ export const decodeBytes = (
     return ok(new TextDecoder('utf-8', { fatal: false }).decode(bytes));
   }
 
+  const label = CHARSET_ALIASES[charset.trim().toLowerCase()] ?? charset;
+
   try {
-    const decoder = new TextDecoder(charset, { fatal: false });
+    const decoder = new TextDecoder(label, { fatal: false });
     return ok(decoder.decode(bytes));
   } catch {
     return err({

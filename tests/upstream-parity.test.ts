@@ -1,0 +1,115 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  CORE_UPSTREAM_VECTORS,
+  hostSupportsShiftJis,
+  UpstreamManifestSchema,
+  validateUpstreamManifest,
+} from '../scripts/upstream-vectors.ts';
+import { convert } from '../src/conversion/verbs.ts';
+import { createDefaultRegistry } from '../src/integrations/registry/mock.ts';
+
+const FIXTURES_DIR = join(process.cwd(), 'fixtures', 'upstream');
+
+const readFixtureBytes = (filename: string): Uint8Array => new Uint8Array(readFileSync(join(FIXTURES_DIR, filename)));
+
+describe('upstream microsoft/markitdown v0.1.10 fixture parity (D18, D22)', () => {
+  it('matches every fixture digest and 1-to-1 vector coverage in fixtures/upstream/MANIFEST.json', () => {
+    const rawManifest: unknown = JSON.parse(readFileSync(join(FIXTURES_DIR, 'MANIFEST.json'), 'utf8'));
+    expect(validateUpstreamManifest(rawManifest, CORE_UPSTREAM_VECTORS, readFixtureBytes)).toEqual([]);
+  });
+
+  it('rejects wrong ref, duplicate manifest entries, and missing or unexpected vector filenames', () => {
+    const realManifest = UpstreamManifestSchema.parse(
+      JSON.parse(readFileSync(join(FIXTURES_DIR, 'MANIFEST.json'), 'utf8')),
+    );
+    const duplicateEntry = realManifest.files.find((file) => file.filename === 'test.json');
+    expect(duplicateEntry).toBeDefined();
+    if (duplicateEntry === undefined) return;
+
+    const tampered = {
+      ...realManifest,
+      ref: 'v0.1.9',
+      files: [
+        ...realManifest.files.filter((file) => file.filename !== 'test_blog.html'),
+        duplicateEntry,
+        {
+          filename: 'extra.txt',
+          bytes: 0,
+          sha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+        },
+      ],
+    };
+
+    const failures = validateUpstreamManifest(tampered, CORE_UPSTREAM_VECTORS, (filename) =>
+      filename === 'extra.txt' ? new Uint8Array() : readFixtureBytes(filename),
+    );
+    expect(failures).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('v0.1.9'),
+        expect.stringContaining('duplicate entry for "test.json"'),
+        expect.stringContaining('missing vector fixture "test_blog.html"'),
+        expect.stringContaining('unexpected fixture "extra.txt"'),
+      ]),
+    );
+  });
+
+  for (const vector of CORE_UPSTREAM_VECTORS) {
+    it(`satisfies upstream vector for ${vector.filename}`, async () => {
+      const bytes = new Uint8Array(readFileSync(join(FIXTURES_DIR, vector.filename)));
+      const result = await convert(createDefaultRegistry(), {
+        kind: 'bytes',
+        bytes,
+        streamInfo: {
+          ...(vector.mediaType !== undefined ? { mediaType: vector.mediaType } : {}),
+          ...(vector.extension !== undefined ? { extension: vector.extension } : {}),
+          ...(vector.charset !== undefined ? { charset: vector.charset } : {}),
+          ...(vector.url !== undefined ? { url: vector.url } : {}),
+        },
+      });
+
+      if (vector.expectUnsupported) {
+        expect(result.ok).toBe(false);
+        if (!result.ok) {
+          expect(result.error.kind).toBe('unsupported_format');
+        }
+        return;
+      }
+
+      if (vector.requiresShiftJisIcu && !hostSupportsShiftJis()) {
+        expect(result).toEqual({
+          ok: false,
+          error: {
+            kind: 'invalid_input',
+            message: `unrecognized character encoding "${vector.charset ?? ''}"`,
+          },
+        });
+        return;
+      }
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+
+      for (const expected of vector.mustInclude) {
+        expect(result.value.markdown).toContain(expected);
+      }
+      for (const forbidden of vector.mustNotInclude) {
+        expect(result.value.markdown).not.toContain(forbidden);
+      }
+    });
+  }
+
+  it('preserves full namespaced <ns3:encoded> article bodies in upstream test_rss.xml (CC-14, D17)', async () => {
+    const bytes = readFixtureBytes('test_rss.xml');
+    const result = await convert(createDefaultRegistry(), {
+      kind: 'bytes',
+      bytes,
+      streamInfo: { mediaType: 'text/xml', charset: 'utf-8' },
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.markdown).toContain('### **Copilot momentum**');
+    expect(result.value.markdown).toContain('Zero Day Quest');
+  });
+});

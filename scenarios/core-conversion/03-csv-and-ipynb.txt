@@ -18,11 +18,11 @@ markdown: "| A | B |  |\n| --- | --- | --- |\n| 1 | 2 | 3 |\n| 4 |  |  |"
 status: ok
 markdown: "| Col1 | Col2 |\n| --- | --- |\n| a\\|b | line1 line2 |"
 
-# CC-7, CC-11, D20: Convert CSV via application/csv and text/csv with MIME charset parameter
-> convert --mime application/csv --text Key,Val\nfoo,bar
+# CC-7, CC-11, D20: Convert CSV via application/csv and text/csv with media type charset parameter
+> convert --media-type application/csv --text Key,Val\nfoo,bar
 status: ok
 markdown: "| Key | Val |\n| --- | --- |\n| foo | bar |"
-> convert --mime text/csv;charset=windows-1252 --hex 4974656d0a636166e9
+> convert --media-type text/csv;charset=windows-1252 --hex 4974656d0a636166e9
 status: ok
 markdown: "| Item |\n| --- |\n| café |"
 
@@ -39,7 +39,7 @@ title: "BOM Title"
 markdown: "# BOM Title\n\n```python\nprint(1)\n```"
 
 # CC-12, D16, D19: Sniff and convert a Jupyter Notebook submitted with generic application/json media type
-> convert --mime application/json --text {"nbformat":4,"nbformat_minor":5,"metadata":{},"cells":[{"cell_type":"code","source":["x\s=\s42"]}]}
+> convert --media-type application/json --text {"nbformat":4,"nbformat_minor":5,"metadata":{},"cells":[{"cell_type":"code","source":["x\s=\s42"]}]}
 status: ok
 markdown: "```python\nx = 42\n```"
 
@@ -51,9 +51,9 @@ markdown: "{\"docs\":\"mentions nbformat and nbformat_minor\"}"
 # CC-17, D5, D19, I2, I5: Refuse a malformed Jupyter Notebook instead of falling back to Plain Text or later guesses
 > convert --ext .ipynb --charset utf-8 --text {not\svalid\sjson
 error: conversion_failed: conversion failed (Ipynb: invalid Jupyter notebook: invalid JSON)
-> convert --mime application/x-ipynb+json --charset utf-8 --text [1,2]
+> convert --media-type application/x-ipynb+json --charset utf-8 --text [1,2]
 error: conversion_failed: conversion failed (Ipynb: invalid Jupyter notebook: root must be a JSON object)
-> register-converter MockPdf --priority specific --ext .pdf --mime application/pdf --template Sniffed\sPDF
+> register-converter MockPdf --priority specific --ext .pdf --media-type application/pdf --template Sniffed\sPDF
 registered: MockPdf (specific)
 > convert --ext .ipynb --hex 255044462d312e37
 error: conversion_failed: conversion failed (Ipynb: invalid Jupyter notebook: invalid JSON)
@@ -61,6 +61,6 @@ error: conversion_failed: conversion failed (Ipynb: invalid Jupyter notebook: in
 # CC-4, CC-7: application/csv derives .csv so a custom specific .csv converter overrides built-in CSV
 > register-converter CustomCsv --priority specific --ext .csv --template CustomCSV:\s{{text}}
 registered: CustomCsv (specific)
-> convert --mime application/csv --text a,b\n1,2
+> convert --media-type application/csv --text a,b\n1,2
 status: ok
 markdown: "CustomCSV: a,b\n1,2"

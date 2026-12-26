@@ -97,8 +97,8 @@ const parseConvertArgs = (args: readonly string[]): Result<ParsedConvertCommand,
         extension = parsed.value;
         break;
       }
-      case '--mime': {
-        const parsed = readStructuredValue('--mime', args[++i]);
+      case '--media-type': {
+        const parsed = readStructuredValue('--media-type', args[++i]);
         if (!parsed.ok) return parsed;
         mediaType = parsed.value;
         break;
@@ -168,7 +168,7 @@ export const supportedFormatsCommand: Command = {
 export const convertCommand: Command = {
   kind: 'domain',
   usage:
-    'convert [--ext <ext>] [--mime <mime>] [--charset <charset>] [--stream] [--keep-data-uris] (--text <escaped> | --hex <hex>)',
+    'convert [--ext <ext>] [--media-type <media-type>] [--charset <charset>] [--stream] [--keep-data-uris] (--text <escaped> | --hex <hex>)',
   summary: 'convert a byte or stream source input into normalized Markdown',
   run: async (args, world) => {
     const parsed = parseConvertArgs(args);
@@ -241,8 +241,8 @@ const parseRegisterConverterArgs = (args: readonly string[]): Result<Converter, 
         extensions.push(normalized);
         break;
       }
-      case '--mime': {
-        const raw = readStructuredValue('--mime', args[++i]);
+      case '--media-type': {
+        const raw = readStructuredValue('--media-type', args[++i]);
         if (!raw.ok) return raw;
         mediaTypes.push(raw.value.trim().toLowerCase());
         break;
@@ -286,7 +286,7 @@ const parseRegisterConverterArgs = (args: readonly string[]): Result<Converter, 
 
   if (priority === undefined) return err('register-converter requires --priority <specific|generic>');
   if (extensions.length === 0 && mediaTypes.length === 0) {
-    return err('register-converter requires at least one --ext or --mime');
+    return err('register-converter requires at least one --ext or --media-type');
   }
   if (behavior === undefined) {
     return err('register-converter requires one of --template, --fail, --fail-limit, or --fail-enrichment');
@@ -331,7 +331,7 @@ const parseRegisterConverterArgs = (args: readonly string[]): Result<Converter, 
 export const registerConverterCommand: Command = {
   kind: 'domain',
   usage:
-    'register-converter <name> --priority <specific|generic> [--ext <ext>...] [--mime <mime>...] (--template <escaped> | --fail <escaped> | --fail-limit <escaped> | --fail-enrichment <escaped>)',
+    'register-converter <name> --priority <specific|generic> [--ext <ext>...] [--media-type <media-type>...] (--template <escaped> | --fail <escaped> | --fail-limit <escaped> | --fail-enrichment <escaped>)',
   summary: 'register a custom converter in the active converter registry',
   run: async (args, world) => {
     const parsed = parseRegisterConverterArgs(args);

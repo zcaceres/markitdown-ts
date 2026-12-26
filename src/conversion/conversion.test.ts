@@ -393,7 +393,7 @@ describe('convert — typed refusals (CC-15, CC-16, D5, D15, D18, I2)', () => {
   });
 });
 
-describe('convert — MIME charset parameter and Plain Text data URI scope (CC-7, CC-10, CC-16, D10, D20)', () => {
+describe('convert — media type charset parameter and Plain Text data URI scope (CC-7, CC-10, CC-16, D10, D20)', () => {
   it('extracts charset parameter from mediaType (including quoted and uppercase forms) when charset is omitted', async () => {
     const win1252Bytes = Uint8Array.from([0x63, 0x61, 0x66, 0xe9]);
 
@@ -418,7 +418,7 @@ describe('convert — MIME charset parameter and Plain Text data URI scope (CC-7
     });
   });
 
-  it('prefers an explicit charset hint over a MIME charset parameter', async () => {
+  it('prefers an explicit charset hint over a media type charset parameter', async () => {
     const win1252Bytes = Uint8Array.from([0x63, 0x61, 0x66, 0xe9]);
 
     const result = await convert(defaultRegistry(), {
@@ -436,7 +436,7 @@ describe('convert — MIME charset parameter and Plain Text data URI scope (CC-7
     });
   });
 
-  it('returns invalid_input when a MIME charset parameter is unrecognized', async () => {
+  it('returns invalid_input when a media type charset parameter is unrecognized', async () => {
     const result = await convert(defaultRegistry(), {
       kind: 'bytes',
       bytes: encoder.encode('Hello'),
@@ -707,7 +707,7 @@ describe('multi-guess sniffing, fallback, and terminal short-circuiting (CC-8, C
     expect(genericCalled).toBe(false);
   });
 
-  it('treats synonymous extensions resolving to the same MIME type (.jpeg and .jpg) as compatible without duplicate attempts (CC-8, D8)', async () => {
+  it('treats synonymous extensions resolving to the same media type (.jpeg and .jpg) as compatible without duplicate attempts (CC-8, D8)', async () => {
     let calls = 0;
     const failJpeg: Converter = {
       name: ConverterName('FailJpeg'),

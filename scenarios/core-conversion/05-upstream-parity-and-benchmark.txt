@@ -1,0 +1,23 @@
+# CC-10, D15, D18: Convert ASCII-labeled JSON and late non-ASCII UTF-8 text without replacement characters
+> convert --media-type application/json --charset ascii --text {"id":"5b64c88c-b3c3-4510-bcb8-da0b200602d8"}
+status: ok
+markdown: "{\"id\":\"5b64c88c-b3c3-4510-bcb8-da0b200602d8\"}"
+> convert --media-type application/json --charset utf-8 --text {"notes":"Late\sUnicode:\scafé,\s日本語,\s😀"}
+status: ok
+markdown: "{\"notes\":\"Late Unicode: café, 日本語, 😀\"}"
+
+# CC-12, D16, D18, D19: Sniff an ASCII-labeled Jupyter Notebook submitted as generic application/json
+> convert --media-type application/json --charset ascii --text {"nbformat":4,"nbformat_minor":5,"metadata":{},"cells":[{"cell_type":"markdown","source":["#\sTest\sNotebook"]},{"cell_type":"code","source":["print(\"markitdown\")"]}]}
+status: ok
+title: "Test Notebook"
+markdown: "# Test Notebook\n\n```python\nprint(\"markitdown\")\n```"
+
+# CC-14, D19: Sniff a prefixed Atom feed declared with xmlns:a via generic .xml even when it has no entries yet
+> convert --ext .xml --text <a:feed\sxmlns:a="http://www.w3.org/2005/Atom"><a:title>Prefixed\sFeed</a:title><a:subtitle>Namespace\stest</a:subtitle></a:feed>
+status: ok
+title: "Prefixed Feed"
+markdown: "# Prefixed Feed\nNamespace test"
+
+# CC-15, D5, D15, I2: Refuse unknown binary payload with no text hints
+> convert --hex 8081828384858687
+error: unsupported_format: no converter matched the source input
