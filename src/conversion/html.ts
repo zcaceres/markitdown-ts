@@ -628,6 +628,13 @@ const renderNode = (node: HtmlNode, ctx: RenderContext): string => {
     case 's':
     case 'strike':
       return formatInlineWrapper(renderChildren(node.children, ctx), '~~');
+    case 'u': {
+      const content = renderChildren(node.children, ctx);
+      if (content.trim() === '') return content;
+      const leading = content.match(/^\s+/)?.[0] ?? '';
+      const trailing = content.match(/\s+$/)?.[0] ?? '';
+      return `${leading}<u>${content.trim()}</u>${trailing}`;
+    }
     case 'code':
       return ctx.inPre ? extractTextContent(node) : renderInlineCode(node);
     case 'pre':

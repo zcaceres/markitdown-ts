@@ -1,4 +1,5 @@
 import { csvConverter } from '../../conversion/csv.ts';
+import { docxConverter } from '../../conversion/docx.ts';
 import { epubConverter } from '../../conversion/epub.ts';
 import { htmlConverter } from '../../conversion/html.ts';
 import { ipynbConverter } from '../../conversion/ipynb.ts';
@@ -14,7 +15,15 @@ export type RegistryMock = {
 
 /** Default built-in converter registry fixtures. */
 export const createDefaultRegistry = (): ConverterRegistry => ({
-  converters: [epubConverter, csvConverter, htmlConverter, ipynbConverter, rssConverter, plainTextConverter],
+  converters: [
+    docxConverter,
+    epubConverter,
+    csvConverter,
+    htmlConverter,
+    ipynbConverter,
+    rssConverter,
+    plainTextConverter,
+  ],
 });
 
 /** In-memory converter registry store used by the harness; reset creates a fresh store. */
