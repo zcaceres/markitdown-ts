@@ -98,6 +98,7 @@ export const validateUpstreamManifest = (
 };
 
 const DOCX_MEDIA_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const PPTX_MEDIA_TYPE = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
 
 const DOCX_CORE_STRINGS: readonly string[] = [
   '314b0a30-5b04-470b-b9f7-eed2c2bec74a',
@@ -106,6 +107,16 @@ const DOCX_CORE_STRINGS: readonly string[] = [
   '# Abstract',
   '# Introduction',
   'AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation',
+];
+
+const PPTX_CORE_STRINGS: readonly string[] = [
+  '2cdda5c8-e50e-4db4-b5f0-9722a649f455',
+  '04191ea8-5c73-4215-a1d3-1cfb43aaaf12',
+  '44bf7d06-5e7a-4a40-a2e1-a2e42ef28c8a',
+  '1b92870d-e3b5-4e65-8153-919f4ff45592',
+  'AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation',
+  'a3f6004b-6f4f-4ea8-bee3-3741f4dc385f',
+  '2003',
 ];
 
 /** Upstream microsoft/markitdown v0.1.10 GENERAL_TEST_VECTORS for synced formats (D22). */
@@ -236,6 +247,62 @@ export const CORE_UPSTREAM_VECTORS: readonly UpstreamVector[] = [
       'affc7dad-52dc-4b98-9b5d-51e65d8a8ad0',
     ],
     mustNotInclude: [],
+  },
+  {
+    filename: 'test.pptx',
+    mediaType: PPTX_MEDIA_TYPE,
+    mustInclude: [...PPTX_CORE_STRINGS, '![This phrase of the caption is Human-written.](Picture4.jpg)'],
+    mustNotInclude: ['data:image/jpeg;base64,/9j/4AAQSkZJRgABAQE'],
+  },
+  {
+    filename: 'pptx_empty_title_run.pptx',
+    mediaType: PPTX_MEDIA_TYPE,
+    mustInclude: [
+      'AutoGen: Enabling Next-Gen LLM Applications',
+      'Text after empty shape',
+      'Preserved body text',
+      '### Notes:\nPreserved speaker notes',
+    ],
+    mustNotInclude: ['Preserved slide title', 'None'],
+  },
+  {
+    filename: 'pptx_empty_body_run.pptx',
+    mediaType: PPTX_MEDIA_TYPE,
+    mustInclude: [
+      'AutoGen: Enabling Next-Gen LLM Applications',
+      'Text after empty shape',
+      '# Preserved slide title',
+      '### Notes:\nPreserved speaker notes',
+    ],
+    mustNotInclude: ['Preserved body text', 'None'],
+  },
+  {
+    filename: 'pptx_notes_empty_run.pptx',
+    mediaType: PPTX_MEDIA_TYPE,
+    mustInclude: [
+      'AutoGen: Enabling Next-Gen LLM Applications',
+      'Text after empty shape',
+      '# Preserved slide title',
+      'Preserved body text',
+    ],
+    mustNotInclude: ['Preserved speaker notes', 'None'],
+  },
+  {
+    filename: 'pptx_notes_missing_body_frame.pptx',
+    mediaType: PPTX_MEDIA_TYPE,
+    mustInclude: [
+      'AutoGen: Enabling Next-Gen LLM Applications',
+      'Text after empty shape',
+      '# Preserved slide title',
+      'Preserved body text',
+    ],
+    mustNotInclude: ['Preserved speaker notes', 'None'],
+  },
+  {
+    filename: 'test_svg_no_fallback.pptx',
+    mediaType: PPTX_MEDIA_TYPE,
+    mustInclude: ['![Red square SVG](Picture1.jpg)'],
+    mustNotInclude: ['data:image/svg+xml;base64,'],
   },
   {
     filename: 'random.bin',

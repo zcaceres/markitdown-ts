@@ -15,6 +15,26 @@
       "sha256": "089c09ee98fc95a732fd454f905ffe8a5f808692d4b7975afc7662159d914d1f"
     },
     {
+      "filename": "pptx_empty_body_run.pptx",
+      "bytes": 247487,
+      "sha256": "4525b8059eb8a547459dafba0d9fd77abc26a38919a8fe03571c659eb4fba640"
+    },
+    {
+      "filename": "pptx_empty_title_run.pptx",
+      "bytes": 247483,
+      "sha256": "ace93b7bd76e43e26877a6e48fdf0b13a74017c59d82a4634e53de4e9b7fa26c"
+    },
+    {
+      "filename": "pptx_notes_empty_run.pptx",
+      "bytes": 247476,
+      "sha256": "b084d5212fd6b8ed1112b10eb4457668afa50d7f19147d71745b23f4be16bcf9"
+    },
+    {
+      "filename": "pptx_notes_missing_body_frame.pptx",
+      "bytes": 247413,
+      "sha256": "8a8c37bfd1778ffd6851f79756a7ebae1e5e46934f92ec53bd86f93422b4257f"
+    },
+    {
       "filename": "random.bin",
       "bytes": 1024,
       "sha256": "3a534370353838c9c17a15b1f981fe3a178f92bf19e0336978c4aa473101cfb7"
@@ -38,6 +58,11 @@
       "filename": "test.json",
       "bytes": 229,
       "sha256": "d489e024aee6ef05f4c6eba3c64fe14404b7b39281385ead3eae0afec92dfe7f"
+    },
+    {
+      "filename": "test.pptx",
+      "bytes": 277515,
+      "sha256": "f0b9e5252aec3730c91f276a7c3b8f4a9893a7b66540f6c6af160a49855ca507"
     },
     {
       "filename": "test.xls",
@@ -68,6 +93,11 @@
       "filename": "test_rss.xml",
       "bytes": 280581,
       "sha256": "d94148d91336e3c87cc4311b0e9f780ccb405d5ff075e6b814b5bc955094d7c2"
+    },
+    {
+      "filename": "test_svg_no_fallback.pptx",
+      "bytes": 28817,
+      "sha256": "f8f966fd01be50cee72a6912ad48c1a473baf374db4a7dd1baf65fb11d9a532e"
     },
     {
       "filename": "test_with_comment.docx",

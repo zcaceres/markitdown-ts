@@ -7,6 +7,7 @@ import { htmlConverter } from './html.ts';
 import { ipynbConverter } from './ipynb.ts';
 import type { Converter, ConverterRegistry, SourceInput } from './nouns.ts';
 import { plainTextConverter } from './plain-text.ts';
+import { pptxConverter } from './pptx.ts';
 import { supportedFormats } from './queries.ts';
 import { rssConverter } from './rss.ts';
 import { convert, registerConverter } from './verbs.ts';
@@ -18,6 +19,7 @@ const encoder = new TextEncoder();
 const defaultRegistry = (): ConverterRegistry => ({
   converters: [
     docxConverter,
+    pptxConverter,
     xlsxConverter,
     xlsConverter,
     epubConverter,
@@ -61,6 +63,7 @@ describe('supportedFormats (CC-1)', () => {
         '.log',
         '.markdown',
         '.md',
+        '.pptx',
         '.rss',
         '.text',
         '.toml',
@@ -81,6 +84,7 @@ describe('supportedFormats (CC-1)', () => {
         'application/markdown',
         'application/rss+xml',
         'application/vnd.ms-excel',
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         'application/x-epub+zip',
