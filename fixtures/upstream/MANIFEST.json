@@ -40,6 +40,16 @@
       "sha256": "d489e024aee6ef05f4c6eba3c64fe14404b7b39281385ead3eae0afec92dfe7f"
     },
     {
+      "filename": "test.xls",
+      "bytes": 27648,
+      "sha256": "17a94b6514e8998f4dc25bc77265b6f62982c18614ba4401a87fa01f90f53f1d"
+    },
+    {
+      "filename": "test.xlsx",
+      "bytes": 11562,
+      "sha256": "a867be6ece38a4224bcfe34312e5c296ed520a76a431e0454603ceb171fbd4af"
+    },
+    {
       "filename": "test_blog.html",
       "bytes": 25965,
       "sha256": "a4668c9aa9e639a193a1582de35786239bd71d457dc534a2a32e642606ffa221"

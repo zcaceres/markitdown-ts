@@ -182,4 +182,66 @@ describe('sniffMagicBytes (CC-8, D8)', () => {
       mediaType: 'application/zip',
     });
   });
+
+  it('sniffs OLE2 containers as XLS when Workbook is present and MSG when MAPI streams are present (OD-2, D25, D26)', () => {
+    const xlsBytes = new Uint8Array(readFileSync(join(process.cwd(), 'fixtures', 'upstream', 'test.xls')));
+    expect(sniffMagicBytes(xlsBytes)).toEqual({
+      extension: '.xls',
+      mediaType: 'application/vnd.ms-excel',
+    });
+
+    // Minimal v3 OLE2 with __properties_version1.0 stream and __recip_version1.0_#00000000 storage
+    const msgOle = new Uint8Array(3 * 512);
+    msgOle.set([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1], 0);
+    const hv = new DataView(msgOle.buffer, 0, 512);
+    hv.setUint16(26, 3, true);
+    hv.setUint16(28, 0xfffe, true);
+    hv.setUint16(30, 9, true);
+    hv.setUint16(32, 6, true);
+    hv.setUint32(44, 1, true);
+    hv.setUint32(48, 1, true);
+    hv.setUint32(56, 4096, true);
+    hv.setUint32(60, 0xfffffffe, true);
+    hv.setUint32(68, 0xfffffffe, true);
+    hv.setUint32(76, 0, true);
+    for (let i = 1; i < 109; i++) hv.setUint32(76 + i * 4, 0xffffffff, true);
+
+    const fat = new DataView(msgOle.buffer, 512, 512);
+    for (let i = 0; i < 128; i++) fat.setUint32(i * 4, 0xffffffff, true);
+    fat.setUint32(0, 0xfffffffd, true);
+    fat.setUint32(4, 0xfffffffe, true);
+
+    const writeEntry = (slot: number, name: string, type: number, right: number, child: number): void => {
+      const base = 1024 + slot * 128;
+      const dv = new DataView(msgOle.buffer, base, 128);
+      for (let i = 0; i < name.length; i++) dv.setUint16(i * 2, name.charCodeAt(i), true);
+      dv.setUint16(64, (name.length + 1) * 2, true);
+      msgOle[base + 66] = type;
+      dv.setUint32(68, 0xffffffff, true);
+      dv.setUint32(72, right, true);
+      dv.setUint32(76, child, true);
+      dv.setUint32(116, 0xfffffffe, true);
+    };
+    writeEntry(0, 'Root Entry', 5, 0xffffffff, 1);
+    writeEntry(1, '__properties_version1.0', 2, 2, 0xffffffff);
+    writeEntry(2, '__recip_version1.0_#00000000', 1, 0xffffffff, 0xffffffff);
+
+    expect(sniffMagicBytes(msgOle)).toEqual({
+      extension: '.msg',
+      mediaType: 'application/vnd.ms-outlook',
+    });
+
+    // Generic OLE2 without Workbook or MSG markers returns undefined
+    const genericOle = new Uint8Array(msgOle);
+    writeEntry(1, 'WordDocument', 2, 0xffffffff, 0xffffffff);
+    const dv2 = new DataView(genericOle.buffer, 1024 + 128, 128);
+    for (let i = 0; i < 64; i++) genericOle[1024 + 128 + i] = 0;
+    const wordName = 'WordDocument';
+    for (let i = 0; i < wordName.length; i++) dv2.setUint16(i * 2, wordName.charCodeAt(i), true);
+    dv2.setUint16(64, (wordName.length + 1) * 2, true);
+    dv2.setUint32(72, 0xffffffff, true);
+    // Clear slot 2
+    genericOle.fill(0, 1024 + 256, 1024 + 384);
+    expect(sniffMagicBytes(genericOle)).toBeUndefined();
+  });
 });

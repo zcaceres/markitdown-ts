@@ -1,3 +1,4 @@
+import { isOle2Magic, listOle2EntryNames } from './ole2.ts';
 import { listZipEntryNames, readSmallZipEntry } from './zip-guard.ts';
 
 export type SniffedSignature = {
@@ -71,6 +72,19 @@ const sniffZipContainer = (bytes: Uint8Array): SniffedSignature => {
   return { extension: '.zip', mediaType: 'application/zip' };
 };
 
+const sniffOle2Container = (bytes: Uint8Array): SniffedSignature | undefined => {
+  const names = listOle2EntryNames(bytes);
+  if (names === undefined) return undefined;
+  const lowerSet = new Set(names.map((name) => name.toLowerCase()));
+  if (lowerSet.has('workbook') || lowerSet.has('book')) {
+    return { extension: '.xls', mediaType: 'application/vnd.ms-excel' };
+  }
+  if (lowerSet.has('__properties_version1.0') && lowerSet.has('__recip_version1.0_#00000000')) {
+    return { extension: '.msg', mediaType: 'application/vnd.ms-outlook' };
+  }
+  return undefined;
+};
+
 /** Pure binary signature sniffer operating strictly on Uint8Array (CC-8, OD-2, D1, D8, D26, I1). */
 export const sniffMagicBytes = (bytes: Uint8Array): SniffedSignature | undefined => {
   if (startsWithBytes(bytes, PDF_MAGIC)) {
@@ -84,6 +98,9 @@ export const sniffMagicBytes = (bytes: Uint8Array): SniffedSignature | undefined
   }
   if (startsWithBytes(bytes, ZIP_LOCAL) || startsWithBytes(bytes, ZIP_EMPTY) || startsWithBytes(bytes, ZIP_SPANNED)) {
     return sniffZipContainer(bytes);
+  }
+  if (isOle2Magic(bytes)) {
+    return sniffOle2Container(bytes);
   }
   if (startsWithBytes(bytes, GIF87A_MAGIC) || startsWithBytes(bytes, GIF89A_MAGIC)) {
     return { extension: '.gif', mediaType: 'image/gif' };

@@ -1,0 +1,31 @@
+# OD-1, D2, D8: Built-in Supported Formats includes XLSX and XLS alongside DOCX, EPUB, and core text formats
+> supported-formats
+extensions: .atom .cfg .conf .csv .docx .env .epub .htm .html .ini .ipynb .json .jsonl .log .markdown .md .rss .text .toml .txt .xls .xlsx .xml .yaml .yml
+media-types: application/atom+xml application/csv application/epub application/epub+zip application/excel application/json application/markdown application/rss+xml application/vnd.ms-excel application/vnd.openxmlformats-officedocument.spreadsheetml.sheet application/vnd.openxmlformats-officedocument.wordprocessingml.document application/x-epub+zip application/x-ipynb+json application/xhtml+xml application/xml text/* text/csv text/html
+
+# OD-2, OD-11, D1, D10, D24, D26, I1: Sniff and convert a hintless multi-sheet XLSX workbook into per-sheet Markdown tables
+> convert --fixture test.xlsx
+status: ok
+markdown: "## Sheet1\n| Alpha | Beta | Gamma | Delta |\n| --- | --- | --- | --- |\n| 89 | 82 | 100 | 12 |\n| 76 | 89 | 33 | 42 |\n| 60 | 84 | 19 | 19 |\n| 7 | 69 | 10 | 17 |\n| 87 | 89 | 86 | 54 |\n| 23 | 4 | 89 | 25 |\n| 70 | 84 | 62 | 59 |\n| 83 | 37 | 43 | 21 |\n| 71 | 15 | 88 | 32 |\n| 20 | 62 | 20 | 67 |\n| 67 | 18 | 15 | 48 |\n| 42 | 5 | 15 | 67 |\n| 58 | 6ff4173b-42a5-4784-9b19-f49caff4d93d | 22 | 9 |\n| 49 | 93 | 6 | 38 |\n| 82 | 28 | 1 | 39 |\n| 95 | 55 | 18 | 82 |\n| 50 | 46 | 98 | 86 |\n| 31 | 46 | 47 | 82 |\n| 40 | 65 | 19 | 31 |\n| 95 | 65 | 29 | 62 |\n| 68 | 57 | 34 | 54 |\n| 96 | 66 | 63 | 14 |\n| 87 | 93 | 95 | 80 |\n\n## 09060124-b5e7-4717-9d07-3c046eb\n| ColA | ColB | ColC | ColD |\n| --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 |\n| 5 | 6 | 7 | 8 |\n| 9 | 10 | 11 | 12 |\n| 13 | 14 | 15 | affc7dad-52dc-4b98-9b5d-51e65d8a8ad0 |"
+
+# OD-11, D24: Repair legacy misspelled <sheetView showZeroes> attributes without mutating cell values
+> convert --hex 504b03041400000008004d939b5d2e643af491000000e30000000f000000786c2f776f726b626f6f6b2e786d6c8d8f310e83300c45af12f9003574e88080a94bafd02d05d344e038b253b5c72f82b277b2fffff2fb72fb169d1f22b3fbf092ac83504a6e106d08c4de4e9229adc924cabeac529f6859c98f16880a2f78aeaa0bb28f097642a3ff30649ae24057195e4ca9ec10a5c59728c942cc067dbb35d86fbae4993ab8938a81dbacdbd8410d4e9bb82e7a1b6bc0bec5e30a8fc7fa2f504b03041400000008004d939b5db654aacf8e000000f10000001a000000786c2f5f72656c732f776f726b626f6f6b2e786d6c2e72656c738dcf3d0ec2300c05e0ab543940dd3230a026134b57c405a2d46da2363fb28d80db1331a0223130597e96be270f17dcac849cd887c2cd236e89b5f222e504c0ce63b4dce682a95ee64cd14a5d698162dd6a178443d71d81f68632c3de6cc6492b1aa75e35d767c17fec3ccfc1e139bb5bc4243f2ae09e69658f2815b5b4a068f58918dea36fabaac00cf0f5a17901504b03041400000008004d939b5de9618375c50000008501000018000000786c2f776f726b7368656574732f7368656574312e786d6c7590c10ec22010447f85f0016edb83074349345e8c47931ebc61bb5a62810656ab7f2f18536bd4dbce32332f8b189c3f871691d8cd743694bc25ea1700a16ed1a830733ddaf87274de288ad29f20f41e55f30c990e8a2c9b8351da72299ebb4ae31026334b888373e724364dc933ce42eb863d7a871198739002bea26b454a0aef06e693478a3a0dcb9c332ab9b69db6b8231ff73a26486ef12e8062519250bfecab7ff64a7517fc0c40648dc06204167f1ade27fce2a6fc556602aed372985c06e3cfcb07504b010214031400000008004d939b5d2e643af491000000e30000000f0000000000000000000000800100000000786c2f776f726b626f6f6b2e786d6c504b010214031400000008004d939b5db654aacf8e000000f10000001a00000000000000000000008001be000000786c2f5f72656c732f776f726b626f6f6b2e786d6c2e72656c73504b010214031400000008004d939b5de9618375c500000085010000180000000000000000000000800184010000786c2f776f726b7368656574732f7368656574312e786d6c504b05060000000003000300cb0000007f0200000000
+status: ok
+markdown: "## Zeros\n| Key | Value |\n| --- | --- |\n| showZeroes | 0 |"
+
+# OD-2, OD-12, D1, D10, D24, D26, I1: Sniff and convert a hintless legacy binary XLS workbook via OLE2/BIFF8
+> convert --fixture test.xls
+status: ok
+markdown: "## Sheet1\n| Alpha | Beta | Gamma | Delta |\n| --- | --- | --- | --- |\n| 89 | 82 | 100 | 12 |\n| 76 | 89 | 33 | 42 |\n| 60 | 84 | 19 | 19 |\n| 7 | 69 | 10 | 17 |\n| 87 | 89 | 86 | 54 |\n| 23 | 4 | 89 | 25 |\n| 70 | 84 | 62 | 59 |\n| 83 | 37 | 43 | 21 |\n| 71 | 15 | 88 | 32 |\n| 20 | 62 | 20 | 67 |\n| 67 | 18 | 15 | 48 |\n| 42 | 5 | 15 | 67 |\n| 58 | 6ff4173b-42a5-4784-9b19-f49caff4d93d | 22 | 9 |\n| 49 | 93 | 6 | 38 |\n| 82 | 28 | 1 | 39 |\n| 95 | 55 | 18 | 82 |\n| 50 | 46 | 98 | 86 |\n| 31 | 46 | 47 | 82 |\n| 40 | 65 | 19 | 31 |\n| 95 | 65 | 29 | 62 |\n| 68 | 57 | 34 | 54 |\n| 96 | 66 | 63 | 14 |\n| 87 | 93 | 95 | 80 |\n\n## 09060124-b5e7-4717-9d07-3c046eb\n| ColA | ColB | ColC | ColD |\n| --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 |\n| 5 | 6 | 7 | 8 |\n| 9 | 10 | 11 | 12 |\n| 13 | 14 | 15 | affc7dad-52dc-4b98-9b5d-51e65d8a8ad0 |"
+
+# OD-17, D5, D6, D23, I2, I3, I5: Refuse an XLSX exceeding configured archive member-size limits without falling back to a generic converter
+> register-converter GenericXlsxFallback --priority generic --ext .xlsx --template Fallback:\s{{text}}
+registered: GenericXlsxFallback (generic)
+> convert --ext .xlsx --max-member-bytes 200 --fixture test.xlsx
+error: resource_limit_exceeded: archive member exceeds maxMemberBytes limit (200 bytes)
+
+# OD-18, D5, D19, I2, I5: Refuse corrupt declared XLSX and XLS inputs immediately without falling back to generic converters or Plain Text
+> convert --ext .xlsx --charset utf-8 --text Not\sa\svalid\sXLSX\sarchive
+error: conversion_failed: conversion failed (XLSX: invalid XLSX: invalid ZIP archive)
+> convert --ext .xls --charset utf-8 --text Not\sa\svalid\sXLS\sworkbook
+error: conversion_failed: conversion failed (XLS: invalid XLS: invalid OLE2 container)
