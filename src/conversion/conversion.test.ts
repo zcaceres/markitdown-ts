@@ -6,6 +6,7 @@ import { epubConverter } from './epub.ts';
 import { htmlConverter } from './html.ts';
 import { ipynbConverter } from './ipynb.ts';
 import type { Converter, ConverterRegistry, SourceInput } from './nouns.ts';
+import { outlookMsgConverter } from './outlook-msg.ts';
 import { plainTextConverter } from './plain-text.ts';
 import { pptxConverter } from './pptx.ts';
 import { supportedFormats } from './queries.ts';
@@ -23,6 +24,7 @@ const defaultRegistry = (): ConverterRegistry => ({
     xlsxConverter,
     xlsConverter,
     epubConverter,
+    outlookMsgConverter,
     csvConverter,
     htmlConverter,
     ipynbConverter,
@@ -63,6 +65,7 @@ describe('supportedFormats (CC-1)', () => {
         '.log',
         '.markdown',
         '.md',
+        '.msg',
         '.pptx',
         '.rss',
         '.text',
@@ -84,6 +87,7 @@ describe('supportedFormats (CC-1)', () => {
         'application/markdown',
         'application/rss+xml',
         'application/vnd.ms-excel',
+        'application/vnd.ms-outlook',
         'application/vnd.openxmlformats-officedocument.presentationml.presentation',
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
