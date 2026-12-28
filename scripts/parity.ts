@@ -39,16 +39,23 @@ const run = async (): Promise<void> => {
   for (const vector of CORE_UPSTREAM_VECTORS) {
     const bytes = new Uint8Array(readFileSync(join(FIXTURES_DIR, vector.filename)));
     const start = performance.now();
-    const result = await convert(registry, {
-      kind: 'bytes',
-      bytes,
-      streamInfo: {
-        ...(vector.mediaType !== undefined ? { mediaType: vector.mediaType } : {}),
-        ...(vector.extension !== undefined ? { extension: vector.extension } : {}),
-        ...(vector.charset !== undefined ? { charset: vector.charset } : {}),
-        ...(vector.url !== undefined ? { url: vector.url } : {}),
+    const result = await convert(
+      registry,
+      {
+        kind: 'bytes',
+        bytes,
+        streamInfo: {
+          ...(vector.mediaType !== undefined ? { mediaType: vector.mediaType } : {}),
+          ...(vector.extension !== undefined ? { extension: vector.extension } : {}),
+          ...(vector.charset !== undefined ? { charset: vector.charset } : {}),
+          ...(vector.url !== undefined ? { url: vector.url } : {}),
+        },
       },
-    });
+      {
+        ...(vector.keepDataUris !== undefined ? { keepDataUris: vector.keepDataUris } : {}),
+        ...(vector.styleMap !== undefined ? { styleMap: vector.styleMap } : {}),
+      },
+    );
     const elapsedMs = (performance.now() - start).toFixed(2);
 
     if (vector.expectUnsupported) {

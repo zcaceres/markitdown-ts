@@ -1,0 +1,28 @@
+# OD-1, D2, D8: Built-in Supported Formats includes EPUB alongside core text formats
+> supported-formats
+extensions: .atom .cfg .conf .csv .env .epub .htm .html .ini .ipynb .json .jsonl .log .markdown .md .rss .text .toml .txt .xml .yaml .yml
+media-types: application/atom+xml application/csv application/epub application/epub+zip application/json application/markdown application/rss+xml application/x-epub+zip application/x-ipynb+json application/xhtml+xml application/xml text/* text/csv text/html
+
+# OD-2, OD-3, D1, D10, D24, D26, I1: Sniff and convert a hintless EPUB fixture into Dublin Core metadata and ordered spine chapters
+> convert --fixture test.epub
+status: ok
+title: "Test EPUB Document"
+markdown: "**Title:** Test EPUB Document\n**Authors:** Test Author\n**Language:** en\n**Description:** A test EPUB document for MarkItDown testing\n**Identifier:** test-book-id\n\n## Test EPUB Document\n\n1. [Chapter 1](chap_1.xhtml)\n2. [Chapter 2](chap_2.xhtml)\n\n# Chapter 1: Test Content\n\nThis is a **test** paragraph with some formatting.\n\nIt includes:\n\n* A bullet point\n* Another point\n\n# Chapter 2: More Content\n\nHere's a second chapter with a *different* style.\n\n> This is a blockquote for testing."
+
+# OD-3, D4, D24: Convert an EPUB submitted as a stream Source Input
+> convert --ext .epub --stream --fixture test.epub
+status: ok
+title: "Test EPUB Document"
+markdown: "**Title:** Test EPUB Document\n**Authors:** Test Author\n**Language:** en\n**Description:** A test EPUB document for MarkItDown testing\n**Identifier:** test-book-id\n\n## Test EPUB Document\n\n1. [Chapter 1](chap_1.xhtml)\n2. [Chapter 2](chap_2.xhtml)\n\n# Chapter 1: Test Content\n\nThis is a **test** paragraph with some formatting.\n\nIt includes:\n\n* A bullet point\n* Another point\n\n# Chapter 2: More Content\n\nHere's a second chapter with a *different* style.\n\n> This is a blockquote for testing."
+
+# OD-17, D5, D6, D23, I2, I3, I5: Refuse an EPUB exceeding configured archive member-size or entry-count limits without falling back to a generic converter
+> register-converter GenericFallback --priority generic --ext .epub --template Fallback:\s{{text}}
+registered: GenericFallback (generic)
+> convert --ext .epub --max-member-bytes 200 --fixture test.epub
+error: resource_limit_exceeded: archive member exceeds maxMemberBytes limit (200 bytes)
+> convert --ext .epub --max-entries 3 --fixture test.epub
+error: resource_limit_exceeded: archive entry count exceeds maxEntries limit (3 entries)
+
+# OD-18, D5, D19, I2, I5: Refuse a corrupt declared EPUB immediately without falling back to generic converters or Plain Text
+> convert --ext .epub --charset utf-8 --text Not\sa\svalid\sEPUB\sarchive
+error: conversion_failed: conversion failed (EPUB: invalid EPUB: invalid ZIP archive)

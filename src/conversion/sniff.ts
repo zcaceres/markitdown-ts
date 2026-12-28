@@ -1,7 +1,11 @@
+import { listZipEntryNames, readSmallZipEntry } from './zip-guard.ts';
+
 export type SniffedSignature = {
   readonly extension: string;
   readonly mediaType: string;
 };
+
+const sniffTextDecoder = new TextDecoder('utf-8', { fatal: false });
 
 const startsWithBytes = (bytes: Uint8Array, prefix: readonly number[], offset = 0): boolean => {
   if (bytes.byteLength < offset + prefix.length) return false;
@@ -24,7 +28,50 @@ const WEBP_MAGIC = [0x57, 0x45, 0x42, 0x50] as const; // WEBP
 const WAVE_MAGIC = [0x57, 0x41, 0x56, 0x45] as const; // WAVE
 const ID3_MAGIC = [0x49, 0x44, 0x33] as const; // ID3
 
-/** Pure binary signature sniffer operating strictly on Uint8Array (CC-8, D1, D8, I1). */
+const sniffZipContainer = (bytes: Uint8Array): SniffedSignature => {
+  const names = listZipEntryNames(bytes);
+  if (names !== undefined) {
+    const lowerSet = new Set(names.map((name) => name.toLowerCase()));
+    if (lowerSet.has('word/document.xml')) {
+      return {
+        extension: '.docx',
+        mediaType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      };
+    }
+    if (lowerSet.has('xl/workbook.xml')) {
+      return {
+        extension: '.xlsx',
+        mediaType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      };
+    }
+    if (lowerSet.has('ppt/presentation.xml')) {
+      return {
+        extension: '.pptx',
+        mediaType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      };
+    }
+    if (lowerSet.has('mimetype')) {
+      const mimeBytes = readSmallZipEntry(bytes, 'mimetype', 256);
+      if (
+        mimeBytes !== undefined &&
+        sniffTextDecoder.decode(mimeBytes).trim().toLowerCase() === 'application/epub+zip'
+      ) {
+        return {
+          extension: '.epub',
+          mediaType: 'application/epub+zip',
+        };
+      }
+    } else if (lowerSet.has('meta-inf/container.xml') && !lowerSet.has('content.xml')) {
+      return {
+        extension: '.epub',
+        mediaType: 'application/epub+zip',
+      };
+    }
+  }
+  return { extension: '.zip', mediaType: 'application/zip' };
+};
+
+/** Pure binary signature sniffer operating strictly on Uint8Array (CC-8, OD-2, D1, D8, D26, I1). */
 export const sniffMagicBytes = (bytes: Uint8Array): SniffedSignature | undefined => {
   if (startsWithBytes(bytes, PDF_MAGIC)) {
     return { extension: '.pdf', mediaType: 'application/pdf' };
@@ -36,7 +83,7 @@ export const sniffMagicBytes = (bytes: Uint8Array): SniffedSignature | undefined
     return { extension: '.jpg', mediaType: 'image/jpeg' };
   }
   if (startsWithBytes(bytes, ZIP_LOCAL) || startsWithBytes(bytes, ZIP_EMPTY) || startsWithBytes(bytes, ZIP_SPANNED)) {
-    return { extension: '.zip', mediaType: 'application/zip' };
+    return sniffZipContainer(bytes);
   }
   if (startsWithBytes(bytes, GIF87A_MAGIC) || startsWithBytes(bytes, GIF89A_MAGIC)) {
     return { extension: '.gif', mediaType: 'image/gif' };

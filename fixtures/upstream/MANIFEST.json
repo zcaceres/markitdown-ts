@@ -15,6 +15,11 @@
       "sha256": "3a534370353838c9c17a15b1f981fe3a178f92bf19e0336978c4aa473101cfb7"
     },
     {
+      "filename": "test.epub",
+      "bytes": 2677,
+      "sha256": "33e65f39f54bd24f74d5f333d24213a68c62ee2f2854d12f8c4c59b15a4031a7"
+    },
+    {
       "filename": "test.json",
       "bytes": 229,
       "sha256": "d489e024aee6ef05f4c6eba3c64fe14404b7b39281385ead3eae0afec92dfe7f"

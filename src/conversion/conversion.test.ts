@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ConverterName, err, ok } from '../shared/types.ts';
 import { csvConverter } from './csv.ts';
+import { epubConverter } from './epub.ts';
 import { htmlConverter } from './html.ts';
 import { ipynbConverter } from './ipynb.ts';
 import type { Converter, ConverterRegistry, SourceInput } from './nouns.ts';
@@ -12,7 +13,7 @@ import { convert, registerConverter } from './verbs.ts';
 const encoder = new TextEncoder();
 
 const defaultRegistry = (): ConverterRegistry => ({
-  converters: [csvConverter, htmlConverter, ipynbConverter, rssConverter, plainTextConverter],
+  converters: [epubConverter, csvConverter, htmlConverter, ipynbConverter, rssConverter, plainTextConverter],
 });
 
 const streamOf = (chunks: readonly Uint8Array[]): ReadableStream<Uint8Array> =>
@@ -36,6 +37,7 @@ describe('supportedFormats (CC-1)', () => {
         '.conf',
         '.csv',
         '.env',
+        '.epub',
         '.htm',
         '.html',
         '.ini',
@@ -56,9 +58,12 @@ describe('supportedFormats (CC-1)', () => {
       mediaTypes: [
         'application/atom+xml',
         'application/csv',
+        'application/epub',
+        'application/epub+zip',
         'application/json',
         'application/markdown',
         'application/rss+xml',
+        'application/x-epub+zip',
         'application/x-ipynb+json',
         'application/xhtml+xml',
         'application/xml',

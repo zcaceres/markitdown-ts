@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type {
+  ArchiveLimits,
   ConversionOptions,
   Converter,
   ConverterPriority,
@@ -12,6 +15,7 @@ import { ConverterName, err, ok, type Result } from '../../src/shared/types.ts';
 import type { Command } from '../command.ts';
 
 const encoder = new TextEncoder();
+const FIXTURES_DIR = join(process.cwd(), 'fixtures', 'upstream');
 
 const unescapeText = (raw: string): string => {
   let out = '';
@@ -60,6 +64,39 @@ const parseHex = (hex: string): Result<Uint8Array, string> => {
   return ok(bytes);
 };
 
+const parsePositiveIntFlag = (flag: string, raw: string): Result<number, string> => {
+  if (!/^[1-9]\d*$/.test(raw)) {
+    return err(`invalid value for ${flag}: "${raw}"`);
+  }
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    return err(`invalid value for ${flag}: "${raw}"`);
+  }
+  return ok(value);
+};
+
+const parsePositiveNumberFlag = (flag: string, raw: string): Result<number, string> => {
+  if (!/^\d+(?:\.\d+)?$/.test(raw)) {
+    return err(`invalid value for ${flag}: "${raw}"`);
+  }
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value <= 0) {
+    return err(`invalid value for ${flag}: "${raw}"`);
+  }
+  return ok(value);
+};
+
+const readFixtureBytes = (name: string): Result<Uint8Array, string> => {
+  if (name.includes('/') || name.includes('\\') || name === '.' || name === '..' || name.includes('..')) {
+    return err(`invalid fixture name: "${name}"`);
+  }
+  try {
+    return ok(new Uint8Array(readFileSync(join(FIXTURES_DIR, name))));
+  } catch {
+    return err(`fixture not found: "${name}"`);
+  }
+};
+
 const bytesToStream = (bytes: Uint8Array): ReadableStream<Uint8Array> =>
   new ReadableStream<Uint8Array>({
     start(controller) {
@@ -87,6 +124,11 @@ const parseConvertArgs = (args: readonly string[]): Result<ParsedConvertCommand,
   let asStream = false;
   let keepDataUris = false;
   let bytes: Uint8Array | undefined;
+  let maxMemberBytes: number | undefined;
+  let maxTotalBytes: number | undefined;
+  let maxEntries: number | undefined;
+  let maxCompressionRatio: number | undefined;
+  const styleMap: string[] = [];
 
   for (let i = 0; i < args.length; i++) {
     const token = args[i];
@@ -115,20 +157,67 @@ const parseConvertArgs = (args: readonly string[]): Result<ParsedConvertCommand,
       case '--keep-data-uris':
         keepDataUris = true;
         break;
+      case '--style-map': {
+        const raw = readStructuredValue('--style-map', args[++i]);
+        if (!raw.ok) return raw;
+        styleMap.push(unescapeText(raw.value));
+        break;
+      }
+      case '--max-member-bytes': {
+        const raw = readStructuredValue('--max-member-bytes', args[++i]);
+        if (!raw.ok) return raw;
+        const parsed = parsePositiveIntFlag('--max-member-bytes', raw.value);
+        if (!parsed.ok) return parsed;
+        maxMemberBytes = parsed.value;
+        break;
+      }
+      case '--max-total-bytes': {
+        const raw = readStructuredValue('--max-total-bytes', args[++i]);
+        if (!raw.ok) return raw;
+        const parsed = parsePositiveIntFlag('--max-total-bytes', raw.value);
+        if (!parsed.ok) return parsed;
+        maxTotalBytes = parsed.value;
+        break;
+      }
+      case '--max-entries': {
+        const raw = readStructuredValue('--max-entries', args[++i]);
+        if (!raw.ok) return raw;
+        const parsed = parsePositiveIntFlag('--max-entries', raw.value);
+        if (!parsed.ok) return parsed;
+        maxEntries = parsed.value;
+        break;
+      }
+      case '--max-ratio': {
+        const raw = readStructuredValue('--max-ratio', args[++i]);
+        if (!raw.ok) return raw;
+        const parsed = parsePositiveNumberFlag('--max-ratio', raw.value);
+        if (!parsed.ok) return parsed;
+        maxCompressionRatio = parsed.value;
+        break;
+      }
       case '--text': {
         const value = args[++i];
         if (value === undefined) return err('missing value for --text');
-        if (bytes !== undefined) return err('specify only one of --text or --hex');
+        if (bytes !== undefined) return err('specify only one of --text, --hex, or --fixture');
         bytes = encoder.encode(unescapeText(value));
         break;
       }
       case '--hex': {
         const raw = readStructuredValue('--hex', args[++i]);
         if (!raw.ok) return raw;
-        if (bytes !== undefined) return err('specify only one of --text or --hex');
+        if (bytes !== undefined) return err('specify only one of --text, --hex, or --fixture');
         const parsed = parseHex(raw.value);
         if (!parsed.ok) return parsed;
         bytes = parsed.value;
+        break;
+      }
+      case '--fixture': {
+        const raw = readStructuredValue('--fixture', args[++i]);
+        if (!raw.ok) return raw;
+        if (bytes !== undefined) return err('specify only one of --text, --hex, or --fixture');
+        const loaded = readFixtureBytes(raw.value);
+        if (!loaded.ok) return loaded;
+        bytes = loaded.value;
         break;
       }
       default:
@@ -137,7 +226,7 @@ const parseConvertArgs = (args: readonly string[]): Result<ParsedConvertCommand,
   }
 
   if (bytes === undefined) {
-    return err('convert requires --text <escaped> or --hex <hex>');
+    return err('convert requires --text <escaped>, --hex <hex>, or --fixture <name>');
   }
 
   const streamInfo: StreamInfo = {
@@ -146,7 +235,18 @@ const parseConvertArgs = (args: readonly string[]): Result<ParsedConvertCommand,
     ...(charset !== undefined ? { charset } : {}),
   };
 
-  const options: ConversionOptions = keepDataUris ? { keepDataUris: true } : {};
+  const archiveLimits: Partial<ArchiveLimits> = {
+    ...(maxMemberBytes !== undefined ? { maxMemberBytes } : {}),
+    ...(maxTotalBytes !== undefined ? { maxTotalBytes } : {}),
+    ...(maxEntries !== undefined ? { maxEntries } : {}),
+    ...(maxCompressionRatio !== undefined ? { maxCompressionRatio } : {}),
+  };
+
+  const options: ConversionOptions = {
+    ...(keepDataUris ? { keepDataUris: true } : {}),
+    ...(Object.keys(archiveLimits).length > 0 ? { archiveLimits } : {}),
+    ...(styleMap.length > 0 ? { styleMap } : {}),
+  };
 
   if (asStream) {
     return ok({ input: { kind: 'stream', stream: bytesToStream(bytes), streamInfo }, options });
@@ -168,7 +268,7 @@ export const supportedFormatsCommand: Command = {
 export const convertCommand: Command = {
   kind: 'domain',
   usage:
-    'convert [--ext <ext>] [--media-type <media-type>] [--charset <charset>] [--stream] [--keep-data-uris] (--text <escaped> | --hex <hex>)',
+    'convert [--ext <ext>] [--media-type <media-type>] [--charset <charset>] [--stream] [--keep-data-uris] [--style-map <rule>...] [--max-member-bytes <n>] [--max-total-bytes <n>] [--max-entries <n>] [--max-ratio <n>] (--text <escaped> | --hex <hex> | --fixture <name>)',
   summary: 'convert a byte or stream source input into normalized Markdown',
   run: async (args, world) => {
     const parsed = parseConvertArgs(args);

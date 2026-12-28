@@ -50,20 +50,32 @@ describe('a harness session', () => {
     ]);
   });
 
-  it('rejects conflicting or duplicate --text and --hex payload flags while allowing dashed free-text payloads', async () => {
+  it('rejects conflicting or duplicate --text, --hex, and --fixture payload flags while allowing dashed free-text payloads', async () => {
     const session = createSession();
 
     expect(await session.exec('convert --ext .txt --text hello --hex 776f726c64')).toEqual([
-      'error: specify only one of --text or --hex',
+      'error: specify only one of --text, --hex, or --fixture',
     ]);
     expect(await session.exec('convert --ext .txt --hex 776f726c64 --text hello')).toEqual([
-      'error: specify only one of --text or --hex',
+      'error: specify only one of --text, --hex, or --fixture',
     ]);
     expect(await session.exec('convert --ext .txt --text first --text second')).toEqual([
-      'error: specify only one of --text or --hex',
+      'error: specify only one of --text, --hex, or --fixture',
     ]);
     expect(await session.exec('convert --ext .txt --hex 61 --hex 62')).toEqual([
-      'error: specify only one of --text or --hex',
+      'error: specify only one of --text, --hex, or --fixture',
+    ]);
+    expect(await session.exec('convert --fixture test.epub --text hello')).toEqual([
+      'error: specify only one of --text, --hex, or --fixture',
+    ]);
+    expect(await session.exec('convert --fixture ../secret.txt')).toEqual([
+      'error: invalid fixture name: "../secret.txt"',
+    ]);
+    expect(await session.exec('convert --max-member-bytes 0 --fixture test.epub')).toEqual([
+      'error: invalid value for --max-member-bytes: "0"',
+    ]);
+    expect(await session.exec('convert --max-ratio abc --fixture test.epub')).toEqual([
+      'error: invalid value for --max-ratio: "abc"',
     ]);
 
     expect(await session.exec('convert --ext .txt --text --heading')).toEqual(['status: ok', 'markdown: "--heading"']);
