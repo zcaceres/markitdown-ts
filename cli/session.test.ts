@@ -85,4 +85,19 @@ describe('a harness session', () => {
     ).toEqual(['registered: Dashed (specific)']);
     expect(await session.exec('convert --ext .dash --text body')).toEqual(['status: ok', 'markdown: "---\\nbody"']);
   });
+
+  it('forwards repeatable --style-map rules to DOCX conversion and rejects missing values (OD-8, D24)', async () => {
+    const session = createSession();
+
+    expect(await session.exec('convert --style-map --fixture test_with_comment.docx')).toEqual([
+      'error: missing value for --style-map',
+    ]);
+
+    const withComment = await session.exec(
+      'convert --style-map comment-reference\\s=>\\s --fixture test_with_comment.docx',
+    );
+    expect(withComment[0]).toBe('status: ok');
+    expect(withComment[1]).toContain('This is a test comment. 12df-321a');
+    expect(withComment[1]).toContain('Yet another comment in the doc. 55yiyi-asd09');
+  });
 });

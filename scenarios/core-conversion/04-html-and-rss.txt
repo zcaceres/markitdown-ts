@@ -1,7 +1,7 @@
 # CC-1, D2, D8: Built-in Supported Formats now includes HTML and RSS/Atom extensions and media types
 > supported-formats
-extensions: .atom .cfg .conf .csv .env .epub .htm .html .ini .ipynb .json .jsonl .log .markdown .md .rss .text .toml .txt .xml .yaml .yml
-media-types: application/atom+xml application/csv application/epub application/epub+zip application/json application/markdown application/rss+xml application/x-epub+zip application/x-ipynb+json application/xhtml+xml application/xml text/* text/csv text/html
+extensions: .atom .cfg .conf .csv .docx .env .epub .htm .html .ini .ipynb .json .jsonl .log .markdown .md .rss .text .toml .txt .xml .yaml .yml
+media-types: application/atom+xml application/csv application/epub application/epub+zip application/json application/markdown application/rss+xml application/vnd.openxmlformats-officedocument.wordprocessingml.document application/x-epub+zip application/x-ipynb+json application/xhtml+xml application/xml text/* text/csv text/html
 
 # CC-13, D10, D17: Convert HTML extracting title, omitting scripts and styles, and stripping unsafe link schemes
 > convert --ext .html --text <html><head><title>Sample\sPage</title><style>body{color:red}</style><script>alert(1)</script></head><body><h1>Welcome</h1><p>Visit\s<a\shref="https://example.com">Example</a>\sor\s<a\shref="javascript:alert(1)">Click\shere</a>.</p></body></html>

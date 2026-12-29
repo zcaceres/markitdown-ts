@@ -5,6 +5,11 @@
   "basePath": "packages/markitdown/tests/test_files",
   "files": [
     {
+      "filename": "equations.docx",
+      "bytes": 15235,
+      "sha256": "339b064492530598859de0bde8504de7a4aefead88210baf3e9f3db0ed925b40"
+    },
+    {
       "filename": "json_late_non_ascii.json",
       "bytes": 10802,
       "sha256": "089c09ee98fc95a732fd454f905ffe8a5f808692d4b7975afc7662159d914d1f"
@@ -13,6 +18,16 @@
       "filename": "random.bin",
       "bytes": 1024,
       "sha256": "3a534370353838c9c17a15b1f981fe3a178f92bf19e0336978c4aa473101cfb7"
+    },
+    {
+      "filename": "rlink.docx",
+      "bytes": 13708,
+      "sha256": "ac135ae40a3232ca4f235ca79d2f52cad36a885f20dadba21e6f1b5e5669f0b7"
+    },
+    {
+      "filename": "test.docx",
+      "bytes": 135824,
+      "sha256": "ee1974633f3b1e8bb54201abce779a755cb1cd5259641a08cf7b1b9b36dec42b"
     },
     {
       "filename": "test.epub",
@@ -43,6 +58,11 @@
       "filename": "test_rss.xml",
       "bytes": 280581,
       "sha256": "d94148d91336e3c87cc4311b0e9f780ccb405d5ff075e6b814b5bc955094d7c2"
+    },
+    {
+      "filename": "test_with_comment.docx",
+      "bytes": 12971,
+      "sha256": "296fdb38ac2869f153db77e5f85ddbd74a1f931d8a3524cd5e12e3c5936d56a0"
     }
   ]
 }

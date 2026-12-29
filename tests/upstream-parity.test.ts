@@ -107,6 +107,46 @@ describe('upstream microsoft/markitdown v0.1.10 fixture parity (D18, D22)', () =
     });
   }
 
+  it('satisfies upstream DATA_URI_TEST_VECTORS for test.docx with keepDataUris enabled (OD-9, D10, D22)', async () => {
+    const bytes = readFixtureBytes('test.docx');
+    const result = await convert(
+      createDefaultRegistry(),
+      {
+        kind: 'bytes',
+        bytes,
+        streamInfo: {
+          mediaType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        },
+      },
+      { keepDataUris: true },
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.markdown).toContain('314b0a30-5b04-470b-b9f7-eed2c2bec74a');
+    expect(result.value.markdown).toContain('49e168b7-d2ae-407f-a055-2167576f39a1');
+    expect(result.value.markdown).toContain('## d666f1f7-46cb-42bd-9a39-9a39cf2a509f');
+    expect(result.value.markdown).toContain('# Abstract');
+    expect(result.value.markdown).toContain('# Introduction');
+    expect(result.value.markdown).toContain('AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation');
+    expect(result.value.markdown).toContain('data:image/png;base64,iVBORw0KGgoAAAANSU');
+    expect(result.value.markdown).not.toContain('data:image/png;base64...');
+  });
+
+  it('emits inline and display LaTeX delimiters for upstream equations.docx (OD-7, D22, D24)', async () => {
+    const bytes = readFixtureBytes('equations.docx');
+    const result = await convert(createDefaultRegistry(), {
+      kind: 'bytes',
+      bytes,
+      streamInfo: {
+        mediaType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      },
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.markdown).toContain('$m=1$');
+    expect(result.value.markdown).toMatch(/\$\$(.+?)\$\$/);
+  });
+
   it('preserves full namespaced <ns3:encoded> article bodies in upstream test_rss.xml (CC-14, D17)', async () => {
     const bytes = readFixtureBytes('test_rss.xml');
     const result = await convert(createDefaultRegistry(), {

@@ -97,6 +97,17 @@ export const validateUpstreamManifest = (
   return failures;
 };
 
+const DOCX_MEDIA_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+const DOCX_CORE_STRINGS: readonly string[] = [
+  '314b0a30-5b04-470b-b9f7-eed2c2bec74a',
+  '49e168b7-d2ae-407f-a055-2167576f39a1',
+  '## d666f1f7-46cb-42bd-9a39-9a39cf2a509f',
+  '# Abstract',
+  '# Introduction',
+  'AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation',
+];
+
 /** Upstream microsoft/markitdown v0.1.10 GENERAL_TEST_VECTORS for synced formats (D22). */
 export const CORE_UPSTREAM_VECTORS: readonly UpstreamVector[] = [
   {
@@ -173,6 +184,36 @@ export const CORE_UPSTREAM_VECTORS: readonly UpstreamVector[] = [
       '# Chapter 2: More Content',
       '*different* style',
       '> This is a blockquote for testing',
+    ],
+    mustNotInclude: [],
+  },
+  {
+    filename: 'test.docx',
+    mediaType: DOCX_MEDIA_TYPE,
+    mustInclude: [...DOCX_CORE_STRINGS, 'data:image/png;base64...'],
+    mustNotInclude: ['data:image/png;base64,iVBORw0KGgoAAAANSU'],
+  },
+  {
+    filename: 'equations.docx',
+    mediaType: DOCX_MEDIA_TYPE,
+    mustInclude: ['$m=1$', '$$\\frac{a}{λ}=\\frac{m}{sin\u2061θ}=\\frac{1}{sin\u206145.0^{∘}}=1.41.$$'],
+    mustNotInclude: [],
+  },
+  {
+    filename: 'rlink.docx',
+    mediaType: DOCX_MEDIA_TYPE,
+    keepDataUris: true,
+    mustInclude: ['Testing Linked Images'],
+    mustNotInclude: ['ZGU2NTgyMjUtNTY5ZS00ZTNkLTllZDItY2ZiNmFiZjk'],
+  },
+  {
+    filename: 'test_with_comment.docx',
+    mediaType: DOCX_MEDIA_TYPE,
+    styleMap: 'comment-reference => ',
+    mustInclude: [
+      ...DOCX_CORE_STRINGS,
+      'This is a test comment. 12df-321a',
+      'Yet another comment in the doc. 55yiyi-asd09',
     ],
     mustNotInclude: [],
   },

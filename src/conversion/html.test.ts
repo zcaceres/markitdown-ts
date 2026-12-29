@@ -246,4 +246,13 @@ describe('htmlConverter (CC-13, D10, D17, D18)', () => {
       },
     });
   });
+
+  it('preserves non-empty <u> underline tags while passing whitespace-only underlines through unwrapped (OD-6, D24)', () => {
+    const output = htmlToMarkdown('<p>See <u>important</u> and<u> spaced </u>text, plus empty<u>   </u>underline.</p>');
+
+    expect(output).toEqual({
+      markdown: 'See <u>important</u> and <u>spaced</u> text, plus empty underline.',
+      warnings: [],
+    });
+  });
 });
