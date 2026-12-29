@@ -1,0 +1,69 @@
+# CC-1, D2, D8: Built-in Supported Formats now includes HTML and RSS/Atom extensions and media types
+> supported-formats
+extensions: .atom .cfg .conf .csv .env .htm .html .ini .ipynb .json .jsonl .log .markdown .md .rss .text .toml .txt .xml .yaml .yml
+media-types: application/atom+xml application/csv application/json application/markdown application/rss+xml application/x-ipynb+json application/xhtml+xml application/xml text/* text/csv text/html
+
+# CC-13, D10, D17: Convert HTML extracting title, omitting scripts and styles, and stripping unsafe link schemes
+> convert --ext .html --text <html><head><title>Sample\sPage</title><style>body{color:red}</style><script>alert(1)</script></head><body><h1>Welcome</h1><p>Visit\s<a\shref="https://example.com">Example</a>\sor\s<a\shref="javascript:alert(1)">Click\shere</a>.</p></body></html>
+status: ok
+title: "Sample Page"
+markdown: "# Welcome\n\nVisit [Example](https://example.com) or Click here."
+
+# CC-13, D17: Promote the first row of a headerless HTML table to a Markdown table header
+> convert --ext .htm --text <table><tr><td>Name</td><td>Score</td></tr><tr><td>Ada</td><td>98</td></tr></table>
+status: ok
+markdown: "| Name | Score |\n| --- | --- |\n| Ada | 98 |"
+
+# CC-13, D10, D17: Truncate inline data image URIs by default and preserve them with --keep-data-uris
+> convert --media-type text/html --text <p><img\salt="Logo"\ssrc="data:image/png;base64,iVBORw0KGgoAAAANSUhEUg=="></p>
+status: ok
+markdown: "![Logo](data:image/png;base64...)"
+> convert --media-type text/html --keep-data-uris --text <p><img\salt="Logo"\ssrc="data:image/png;base64,iVBORw0KGgoAAAANSUhEUg=="></p>
+status: ok
+markdown: "![Logo](data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==)"
+
+# CC-13, D17: Fall back to plain-text extraction with a warning on excessively nested HTML (> 128 levels)
+> convert --ext .html --text <html><head><title>Deep\sDoc</title></head><body><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i><i>Deep\stext</i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></i></body></html>
+status: ok
+title: "Deep Doc"
+markdown: "Deep text"
+warning: html_nesting_fallback: HTML nesting exceeded safe depth (128); fell back to plain-text extraction
+
+# CC-14, D10, D17, D19: Convert an RSS feed into Markdown
+> convert --ext .rss --text <rss\sversion="2.0"><channel><title>Tech\sNews</title><description>Daily\supdates</description><item><title>Release\s1.0</title><pubDate>Mon,\s25\sDec\s2026\s10:00:00\sGMT</pubDate><description>&lt;p&gt;Read\sthe\s&lt;strong&gt;notes&lt;/strong&gt;.&lt;/p&gt;</description></item></channel></rss>
+status: ok
+title: "Tech News"
+markdown: "# Tech News\nDaily updates\n\n## Release 1.0\nPublished on: Mon, 25 Dec 2026 10:00:00 GMT\nRead the **notes**."
+
+# CC-14, D10, D17, D19: Convert an Atom feed into Markdown
+> convert --ext .atom --text <feed\sxmlns="http://www.w3.org/2005/Atom"><title>Dev\sFeed</title><subtitle>Engineering\slog</subtitle><entry><title>Shipped\sv2</title><updated>2026-12-25T10:00:00Z</updated><summary>Short\ssummary</summary><content\stype="html">&lt;p&gt;Full\s&lt;em&gt;body&lt;/em&gt;.&lt;/p&gt;</content></entry></feed>
+status: ok
+title: "Dev Feed"
+markdown: "# Dev Feed\nEngineering log\n\n## Shipped v2\nUpdated on: 2026-12-25T10:00:00Z\nShort summary\n\nFull *body*."
+
+# CC-14, D19: Detect an RSS or Atom feed submitted as generic XML
+> convert --ext .xml --text <rss\sversion="2.0"><channel><title>XML\sFeed</title><item><title>Entry\sOne</title><description>Hello</description></item></channel></rss>
+status: ok
+title: "XML Feed"
+markdown: "# XML Feed\n\n## Entry One\nHello"
+> convert --media-type text/xml --text <feed\sxmlns="http://www.w3.org/2005/Atom"><title>Atom\sXML</title><entry><title>Note</title><summary>Brief</summary></entry></feed>
+status: ok
+title: "Atom XML"
+markdown: "# Atom XML\n\n## Note\nBrief"
+
+# CC-14, D15, D19: Fall through generic non-feed XML to Plain Text
+> convert --media-type application/xml --text <config><mode>strict</mode></config>
+status: ok
+markdown: "<config><mode>strict</mode></config>"
+
+# CC-17, D5, D19, I2, I5: Refuse malformed RSS or Atom feeds without falling back to Plain Text or later guesses
+> convert --ext .rss --charset utf-8 --text <rss><channel><title>Broken
+error: conversion_failed: conversion failed (RSS: invalid RSS/Atom feed: malformed XML)
+> convert --media-type application/rss+xml --charset utf-8 --text <rss><item><title>No\schannel</title></item></rss>
+error: conversion_failed: conversion failed (RSS: invalid RSS/Atom feed: missing channel element in RSS feed)
+> convert --ext .rss --charset utf-8 --text <doc><title>Not\sa\sfeed</title></doc>
+error: conversion_failed: conversion failed (RSS: invalid RSS/Atom feed: expected rss or feed root element)
+> register-converter MockPdf --priority specific --ext .pdf --media-type application/pdf --template Sniffed\sPDF
+registered: MockPdf (specific)
+> convert --ext .atom --hex 255044462d312e37
+error: conversion_failed: conversion failed (RSS: invalid RSS/Atom feed: malformed XML)

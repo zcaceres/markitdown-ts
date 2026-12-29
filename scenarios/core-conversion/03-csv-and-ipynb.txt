@@ -1,0 +1,66 @@
+# CC-1, D2, D8: Built-in Supported Formats now includes CSV and Jupyter Notebook extensions and media types
+> supported-formats
+extensions: .atom .cfg .conf .csv .env .htm .html .ini .ipynb .json .jsonl .log .markdown .md .rss .text .toml .txt .xml .yaml .yml
+media-types: application/atom+xml application/csv application/json application/markdown application/rss+xml application/x-ipynb+json application/xhtml+xml application/xml text/* text/csv text/html
+
+# CC-11, D10, D14: Convert a standard CSV into a Markdown table
+> convert --ext .csv --text Name,Role\nAlice,Engineer\nBob,Designer
+status: ok
+markdown: "| Name | Role |\n| --- | --- |\n| Alice | Engineer |\n| Bob | Designer |"
+
+# CC-11, D14: Pad ragged CSV rows to the widest row without dropping columns
+> convert --ext .csv --text A,B\n1,2,3\n4
+status: ok
+markdown: "| A | B |  |\n| --- | --- | --- |\n| 1 | 2 | 3 |\n| 4 |  |  |"
+
+# CC-11, D14: Escape pipe characters and collapse embedded newlines inside quoted CSV cells
+> convert --ext .csv --text Col1,Col2\n"a|b","line1\nline2"
+status: ok
+markdown: "| Col1 | Col2 |\n| --- | --- |\n| a\\|b | line1 line2 |"
+
+# CC-7, CC-11, D20: Convert CSV via application/csv and text/csv with media type charset parameter
+> convert --media-type application/csv --text Key,Val\nfoo,bar
+status: ok
+markdown: "| Key | Val |\n| --- | --- |\n| foo | bar |"
+> convert --media-type text/csv;charset=windows-1252 --hex 4974656d0a636166e9
+status: ok
+markdown: "| Item |\n| --- |\n| café |"
+
+# CC-12, D10, D16: Convert a Jupyter Notebook with metadata title, kernel language, raw cell, and omitted execution outputs
+> convert --ext .ipynb --text {"nbformat":4,"nbformat_minor":5,"metadata":{"title":"Analysis\sReport","kernelspec":{"language":"typescript"}},"cells":[{"cell_type":"markdown","source":["#\sIgnored\sHeading"]},{"cell_type":"code","source":["const\sx\s=\s1;\\n","console.log(x);"],"outputs":[{"output_type":"stream","text":["1\\n"]}]},{"cell_type":"raw","source":["raw\snote"]}]}
+status: ok
+title: "Analysis Report"
+markdown: "# Ignored Heading\n\n```typescript\nconst x = 1;\nconsole.log(x);\n```\n\n```\nraw note\n```"
+
+# CC-12, D16: Convert a UTF-8 BOM Jupyter Notebook with string cell source, H1 title fallback, and default python fence
+> convert --ext .ipynb --hex efbbbf7b226e62666f726d6174223a342c226e62666f726d61745f6d696e6f72223a352c226d65746164617461223a7b7d2c2263656c6c73223a5b7b2263656c6c5f74797065223a226d61726b646f776e222c22736f75726365223a222320424f4d205469746c65227d2c7b2263656c6c5f74797065223a22636f6465222c22736f75726365223a227072696e74283129227d5d7d
+status: ok
+title: "BOM Title"
+markdown: "# BOM Title\n\n```python\nprint(1)\n```"
+
+# CC-12, D16, D19: Sniff and convert a Jupyter Notebook submitted with generic application/json media type
+> convert --media-type application/json --text {"nbformat":4,"nbformat_minor":5,"metadata":{},"cells":[{"cell_type":"code","source":["x\s=\s42"]}]}
+status: ok
+markdown: "```python\nx = 42\n```"
+
+# CC-12, D19: Generic .json mentioning nbformat and nbformat_minor in string values falls through to Plain Text
+> convert --ext .json --text {"docs":"mentions\snbformat\sand\snbformat_minor"}
+status: ok
+markdown: "{\"docs\":\"mentions nbformat and nbformat_minor\"}"
+
+# CC-17, D5, D19, I2, I5: Refuse a malformed Jupyter Notebook instead of falling back to Plain Text or later guesses
+> convert --ext .ipynb --charset utf-8 --text {not\svalid\sjson
+error: conversion_failed: conversion failed (Ipynb: invalid Jupyter notebook: invalid JSON)
+> convert --media-type application/x-ipynb+json --charset utf-8 --text [1,2]
+error: conversion_failed: conversion failed (Ipynb: invalid Jupyter notebook: root must be a JSON object)
+> register-converter MockPdf --priority specific --ext .pdf --media-type application/pdf --template Sniffed\sPDF
+registered: MockPdf (specific)
+> convert --ext .ipynb --hex 255044462d312e37
+error: conversion_failed: conversion failed (Ipynb: invalid Jupyter notebook: invalid JSON)
+
+# CC-4, CC-7: application/csv derives .csv so a custom specific .csv converter overrides built-in CSV
+> register-converter CustomCsv --priority specific --ext .csv --template CustomCSV:\s{{text}}
+registered: CustomCsv (specific)
+> convert --media-type application/csv --text a,b\n1,2
+status: ok
+markdown: "CustomCSV: a,b\n1,2"

@@ -1,0 +1,43 @@
+{
+  "source": "https://github.com/microsoft/markitdown",
+  "ref": "v0.1.10",
+  "license": "MIT",
+  "basePath": "packages/markitdown/tests/test_files",
+  "files": [
+    {
+      "filename": "json_late_non_ascii.json",
+      "bytes": 10802,
+      "sha256": "089c09ee98fc95a732fd454f905ffe8a5f808692d4b7975afc7662159d914d1f"
+    },
+    {
+      "filename": "random.bin",
+      "bytes": 1024,
+      "sha256": "3a534370353838c9c17a15b1f981fe3a178f92bf19e0336978c4aa473101cfb7"
+    },
+    {
+      "filename": "test.json",
+      "bytes": 229,
+      "sha256": "d489e024aee6ef05f4c6eba3c64fe14404b7b39281385ead3eae0afec92dfe7f"
+    },
+    {
+      "filename": "test_blog.html",
+      "bytes": 25965,
+      "sha256": "a4668c9aa9e639a193a1582de35786239bd71d457dc534a2a32e642606ffa221"
+    },
+    {
+      "filename": "test_mskanji.csv",
+      "bytes": 70,
+      "sha256": "184c3dbe4c92d80c0ffef7141dc2401d6ed2fed2e001d444dffb3c3414ce5ff9"
+    },
+    {
+      "filename": "test_notebook.ipynb",
+      "bytes": 1408,
+      "sha256": "60bc053abcbdb10588c9bdc7d59436a8b09604b1e7d5e57a093ba31e555e1505"
+    },
+    {
+      "filename": "test_rss.xml",
+      "bytes": 280581,
+      "sha256": "d94148d91336e3c87cc4311b0e9f780ccb405d5ff075e6b814b5bc955094d7c2"
+    }
+  ]
+}

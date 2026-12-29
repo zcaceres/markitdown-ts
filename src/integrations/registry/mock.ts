@@ -1,0 +1,28 @@
+import { csvConverter } from '../../conversion/csv.ts';
+import { htmlConverter } from '../../conversion/html.ts';
+import { ipynbConverter } from '../../conversion/ipynb.ts';
+import type { ConverterRegistry } from '../../conversion/nouns.ts';
+import { plainTextConverter } from '../../conversion/plain-text.ts';
+import type { ReadRegistry, SaveRegistry } from '../../conversion/ports.ts';
+import { rssConverter } from '../../conversion/rss.ts';
+
+export type RegistryMock = {
+  readonly read: ReadRegistry;
+  readonly save: SaveRegistry;
+};
+
+/** Default built-in converter registry fixtures. */
+export const createDefaultRegistry = (): ConverterRegistry => ({
+  converters: [csvConverter, htmlConverter, ipynbConverter, rssConverter, plainTextConverter],
+});
+
+/** In-memory converter registry store used by the harness; reset creates a fresh store. */
+export const createRegistryMock = (initial: ConverterRegistry = createDefaultRegistry()): RegistryMock => {
+  let current: ConverterRegistry = { converters: [...initial.converters] };
+  return {
+    read: () => current,
+    save: (next) => {
+      current = next;
+    },
+  };
+};

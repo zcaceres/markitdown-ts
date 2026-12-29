@@ -1,0 +1,46 @@
+# CC-1, D2, D8: Query built-in Supported Formats from a default converter registry
+> supported-formats
+extensions: .atom .cfg .conf .csv .env .htm .html .ini .ipynb .json .jsonl .log .markdown .md .rss .text .toml .txt .xml .yaml .yml
+media-types: application/atom+xml application/csv application/json application/markdown application/rss+xml application/x-ipynb+json application/xhtml+xml application/xml text/* text/csv text/html
+
+# CC-6, CC-10, D10, D15, D18: Convert UTF-8 plain text with extension hint and Markdown normalization (CRLF, trailing spaces, 3+ blank lines)
+> convert --ext .txt --text Hello\sworld\s\s\r\n\r\n\r\n\r\nSecond\sline\s
+status: ok
+markdown: "Hello world\n\nSecond line"
+
+# CC-7, CC-10, D4, D8: Convert stream Source Input with only a media type hint
+> convert --media-type text/plain --stream --text Streamed\stext
+status: ok
+markdown: "Streamed text"
+
+# CC-10, D15, D18: Convert Windows-1252 plain text with an explicit character encoding hint ("café")
+> convert --ext .txt --charset windows-1252 --hex 636166e9
+status: ok
+markdown: "café"
+
+# CC-10, D15: Convert a YAML configuration file by extension
+> convert --ext .yaml --text name:\smarkitdown\nversion:\s1
+status: ok
+markdown: "name: markitdown\nversion: 1"
+
+# CC-10, D15, D18: Convert untyped bytes matched via an explicit UTF-8 charset hint
+> convert --charset utf-8 --text Bare\stext\swith\scharset
+status: ok
+markdown: "Bare text with charset"
+
+# CC-15, D5, D15, I2: Refuse unrecognized binary input with no text hints
+> convert --hex ff00fe01
+error: unsupported_format: no converter matched the source input
+
+# CC-16, D5, D18, I2: Refuse an unrecognized character encoding hint
+> convert --ext .txt --charset bogus-999 --text Hello
+error: invalid_input: unrecognized character encoding "bogus-999"
+
+# CC-7, D8, D18, D20: Extract charset parameter from media type when no explicit charset hint is set
+> convert --media-type text/plain;charset=windows-1252 --hex 636166e9
+status: ok
+markdown: "café"
+
+# CC-16, D5, D18, D20, I2: Refuse an unrecognized charset extracted from a media type parameter
+> convert --media-type text/plain;charset=bogus-999 --text Hello
+error: invalid_input: unrecognized character encoding "bogus-999"

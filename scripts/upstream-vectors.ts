@@ -1,0 +1,177 @@
+import { createHash } from 'node:crypto';
+import { z } from 'zod';
+
+export type UpstreamVector = {
+  readonly filename: string;
+  readonly mediaType?: string;
+  readonly extension?: string;
+  readonly charset?: string;
+  readonly url?: string;
+  readonly mustInclude: readonly string[];
+  readonly mustNotInclude: readonly string[];
+  readonly expectUnsupported?: true;
+  readonly requiresShiftJisIcu?: true;
+};
+
+export const EXPECTED_UPSTREAM_REF = 'v0.1.10';
+
+export const UpstreamManifestSchema = z.object({
+  ref: z.string(),
+  files: z.array(
+    z.object({
+      filename: z.string(),
+      bytes: z.number().int().nonnegative(),
+      sha256: z.string().regex(/^[0-9a-f]{64}$/),
+    }),
+  ),
+});
+
+export type UpstreamManifest = z.infer<typeof UpstreamManifestSchema>;
+
+/** Validate upstream fixture manifest against expected ref, exact 1-to-1 vector filenames, and SHA-256 digests (D22). */
+export const validateUpstreamManifest = (
+  rawManifest: unknown,
+  vectors: readonly UpstreamVector[],
+  readFixture: (filename: string) => Uint8Array,
+): string[] => {
+  const parsed = UpstreamManifestSchema.safeParse(rawManifest);
+  if (!parsed.success) {
+    return [`invalid manifest schema: ${parsed.error.issues.map((issue) => issue.message).join('; ')}`];
+  }
+
+  const manifest = parsed.data;
+  const failures: string[] = [];
+
+  if (manifest.ref !== EXPECTED_UPSTREAM_REF) {
+    failures.push(`manifest ref "${manifest.ref}" !== expected "${EXPECTED_UPSTREAM_REF}"`);
+  }
+
+  const seen = new Set<string>();
+  const duplicates = new Set<string>();
+  for (const entry of manifest.files) {
+    if (seen.has(entry.filename)) {
+      duplicates.add(entry.filename);
+    } else {
+      seen.add(entry.filename);
+    }
+  }
+  for (const filename of duplicates) {
+    failures.push(`manifest contains duplicate entry for "${filename}"`);
+  }
+
+  const expectedFiles = new Set(vectors.map((vector) => vector.filename));
+  for (const filename of expectedFiles) {
+    if (!seen.has(filename)) {
+      failures.push(`manifest missing vector fixture "${filename}"`);
+    }
+  }
+  for (const filename of seen) {
+    if (!expectedFiles.has(filename)) {
+      failures.push(`manifest contains unexpected fixture "${filename}"`);
+    }
+  }
+
+  const checked = new Set<string>();
+  for (const entry of manifest.files) {
+    if (checked.has(entry.filename)) continue;
+    checked.add(entry.filename);
+    let bytes: Uint8Array;
+    try {
+      bytes = readFixture(entry.filename);
+    } catch (cause) {
+      const detail = cause instanceof Error ? cause.message : String(cause);
+      failures.push(`${entry.filename}: unable to read fixture (${detail})`);
+      continue;
+    }
+    if (bytes.byteLength !== entry.bytes) {
+      failures.push(`${entry.filename}: byte length ${bytes.byteLength} !== manifest ${entry.bytes}`);
+    }
+    const digest = createHash('sha256').update(bytes).digest('hex');
+    if (digest !== entry.sha256) {
+      failures.push(`${entry.filename}: sha256 mismatch`);
+    }
+  }
+
+  return failures;
+};
+
+/** Upstream microsoft/markitdown v0.1.10 GENERAL_TEST_VECTORS for core-conversion formats (D22). */
+export const CORE_UPSTREAM_VECTORS: readonly UpstreamVector[] = [
+  {
+    filename: 'test_blog.html',
+    mediaType: 'text/html',
+    charset: 'utf-8',
+    url: 'https://microsoft.github.io/autogen/blog/2023/04/21/LLM-tuning-math',
+    mustInclude: [
+      'Large language models (LLMs) are powerful tools that can generate natural language texts for various applications, such as chatbots, summarization, translation, and more. GPT-4 is currently the state of the art LLM in the world. Is model selection irrelevant? What about inference parameters?',
+      'an example where high cost can easily prevent a generic complex',
+    ],
+    mustNotInclude: [],
+  },
+  {
+    filename: 'test_mskanji.csv',
+    mediaType: 'text/csv',
+    charset: 'cp932',
+    mustInclude: [
+      '| 名前 | 年齢 | 住所 |',
+      '| --- | --- | --- |',
+      '| 佐藤太郎 | 30 | 東京 |',
+      '| 三木英子 | 25 | 大阪 |',
+      '| 髙橋淳 | 35 | 名古屋 |',
+    ],
+    mustNotInclude: [],
+    requiresShiftJisIcu: true,
+  },
+  {
+    filename: 'test.json',
+    mediaType: 'application/json',
+    charset: 'ascii',
+    mustInclude: ['5b64c88c-b3c3-4510-bcb8-da0b200602d8', '9700dc99-6685-40b4-9a3a-5e406dcb37f3'],
+    mustNotInclude: [],
+  },
+  {
+    filename: 'json_late_non_ascii.json',
+    mediaType: 'application/json',
+    charset: 'utf-8',
+    mustInclude: [
+      '5b64c88c-b3c3-4510-bcb8-da0b200602d8',
+      '9700dc99-6685-40b4-9a3a-5e406dcb37f3',
+      '"notes": "Late Unicode: café, 日本語, 😀"',
+    ],
+    mustNotInclude: ['\ufffd', 'cafÃ©'],
+  },
+  {
+    filename: 'test_rss.xml',
+    mediaType: 'text/xml',
+    charset: 'utf-8',
+    mustInclude: [
+      '# The Official Microsoft Blog',
+      '## Ignite 2024: Why nearly 70% of the Fortune 500 now use Microsoft 365 Copilot',
+      'In the case of AI, it is absolutely true that the industry is moving incredibly fast',
+    ],
+    mustNotInclude: ['<rss', '<feed'],
+  },
+  {
+    filename: 'test_notebook.ipynb',
+    mediaType: 'application/json',
+    charset: 'ascii',
+    mustInclude: ['# Test Notebook', '```python', 'print("markitdown")', '```', '## Code Cell Below'],
+    mustNotInclude: ['nbformat', 'nbformat_minor'],
+  },
+  {
+    filename: 'random.bin',
+    mustInclude: [],
+    mustNotInclude: [],
+    expectUnsupported: true,
+  },
+];
+
+/** Detect whether the host runtime's WHATWG TextDecoder supports Shift_JIS / windows-31j (D18). */
+export const hostSupportsShiftJis = (): boolean => {
+  try {
+    new TextDecoder('windows-31j');
+    return true;
+  } catch {
+    return false;
+  }
+};
