@@ -174,9 +174,14 @@ const runTsBenchmark = async (iterations: number): Promise<readonly TsBenchEntry
       continue;
     }
 
+    const options = {
+      ...(vector.keepDataUris !== undefined ? { keepDataUris: vector.keepDataUris } : {}),
+      ...(vector.styleMap !== undefined ? { styleMap: vector.styleMap } : {}),
+    };
+
     // Warmup runs
     for (let i = 0; i < 3; i++) {
-      await convert(registry, { kind: 'bytes', bytes, streamInfo });
+      await convert(registry, { kind: 'bytes', bytes, streamInfo }, options);
     }
 
     const timings: number[] = [];
@@ -185,7 +190,7 @@ const runTsBenchmark = async (iterations: number): Promise<readonly TsBenchEntry
 
     for (let i = 0; i < iterations; i++) {
       const start = performance.now();
-      const outcome = await convert(registry, { kind: 'bytes', bytes, streamInfo });
+      const outcome = await convert(registry, { kind: 'bytes', bytes, streamInfo }, options);
       timings.push(performance.now() - start);
       lastOk = outcome.ok;
       if (outcome.ok) lastMarkdown = outcome.value.markdown;
@@ -287,9 +292,14 @@ export const runPythonBenchmark = (
     '    with open(os.path.join(fixtures_dir, v["filename"]), "rb") as fh:',
     '        data = fh.read()',
     '    info = StreamInfo(mimetype=v.get("mediaType"), extension=v.get("extension"), charset=v.get("charset"), url=v.get("url"))',
+    '    kwargs = {}',
+    '    if v.get("keepDataUris") is not None:',
+    '        kwargs["keep_data_uris"] = v["keepDataUris"]',
+    '    if v.get("styleMap") is not None:',
+    '        kwargs["style_map"] = v["styleMap"]',
     '    for _ in range(3):',
     '        try:',
-    '            md.convert_stream(io.BytesIO(data), stream_info=info)',
+    '            md.convert_stream(io.BytesIO(data), stream_info=info, **kwargs)',
     '        except Exception:',
     '            break',
     '    timings = []',
@@ -299,7 +309,7 @@ export const runPythonBenchmark = (
     '    for _ in range(iterations):',
     '        t0 = time.perf_counter()',
     '        try:',
-    '            res = md.convert_stream(io.BytesIO(data), stream_info=info)',
+    '            res = md.convert_stream(io.BytesIO(data), stream_info=info, **kwargs)',
     '            text = res.markdown',
     '        except Exception as exc:',
     '            ok = False',
@@ -456,7 +466,7 @@ const main = async (): Promise<void> => {
   const { iterations, pythonBin } = parsedArgs.value;
   const runtime = process.versions.bun !== undefined ? `Bun ${process.versions.bun}` : `Node ${process.version}`;
 
-  console.log(`markitdown-ts Core Conversion Benchmark (${runtime}, ${iterations} iterations/fixture)`);
+  console.log(`markitdown-ts Conversion Benchmark (${runtime}, ${iterations} iterations/fixture)`);
   const tsResults = await runTsBenchmark(iterations);
   const pyResults = runPythonBenchmark(pythonBin, iterations);
 

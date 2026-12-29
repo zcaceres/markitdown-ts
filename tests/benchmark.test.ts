@@ -13,6 +13,7 @@ import {
   runPythonBenchmark,
   type TsBenchEntry,
 } from '../scripts/benchmark.ts';
+import { CORE_UPSTREAM_VECTORS } from '../scripts/upstream-vectors.ts';
 
 describe('benchmark CLI argument parsing (D22)', () => {
   it('returns default iterations and python binary when no arguments are passed', () => {
@@ -110,7 +111,8 @@ describe('Python benchmark subprocess handling (D22)', () => {
       expect(result?.byFile.get('test_mskanji.csv')?.error).toContain('simulated single-fixture error');
       expect(result?.byFile.get('test_blog.html')?.ok).toBe(true);
       expect(result?.byFile.get('test.json')?.ok).toBe(true);
-      expect(result?.byFile.size).toBe(6);
+      const expectedConvertibleCount = CORE_UPSTREAM_VECTORS.filter((vector) => !vector.expectUnsupported).length;
+      expect(result?.byFile.size).toBe(expectedConvertibleCount);
     } finally {
       rmSync(tempDir, { recursive: true, force: true });
     }

@@ -23,8 +23,29 @@ export type SourceInput =
 
 export type ConverterPriority = 'specific' | 'generic';
 
+export type ArchiveLimits = {
+  readonly maxMemberBytes: number;
+  readonly maxTotalBytes: number;
+  readonly maxEntries: number;
+  readonly maxDepth: number;
+  readonly maxCompressionRatio: number;
+  readonly ratioGraceBytes: number;
+};
+
+/** Default archive expansion limits aligned with upstream markitdown v0.1.10 (D6, D23). */
+export const DEFAULT_ARCHIVE_LIMITS: ArchiveLimits = {
+  maxMemberBytes: 32 * 1024 * 1024,
+  maxTotalBytes: 128 * 1024 * 1024,
+  maxEntries: 10_000,
+  maxDepth: 16,
+  maxCompressionRatio: 100,
+  ratioGraceBytes: 1024 * 1024,
+};
+
 export type ConversionOptions = {
   readonly keepDataUris?: boolean;
+  readonly archiveLimits?: Partial<ArchiveLimits>;
+  readonly styleMap?: string | readonly string[];
 };
 
 export type ConversionWarning = {

@@ -7,6 +7,8 @@ export type UpstreamVector = {
   readonly extension?: string;
   readonly charset?: string;
   readonly url?: string;
+  readonly keepDataUris?: boolean;
+  readonly styleMap?: string | readonly string[];
   readonly mustInclude: readonly string[];
   readonly mustNotInclude: readonly string[];
   readonly expectUnsupported?: true;
@@ -95,7 +97,7 @@ export const validateUpstreamManifest = (
   return failures;
 };
 
-/** Upstream microsoft/markitdown v0.1.10 GENERAL_TEST_VECTORS for core-conversion formats (D22). */
+/** Upstream microsoft/markitdown v0.1.10 GENERAL_TEST_VECTORS for synced formats (D22). */
 export const CORE_UPSTREAM_VECTORS: readonly UpstreamVector[] = [
   {
     filename: 'test_blog.html',
@@ -157,6 +159,22 @@ export const CORE_UPSTREAM_VECTORS: readonly UpstreamVector[] = [
     charset: 'ascii',
     mustInclude: ['# Test Notebook', '```python', 'print("markitdown")', '```', '## Code Cell Below'],
     mustNotInclude: ['nbformat', 'nbformat_minor'],
+  },
+  {
+    filename: 'test.epub',
+    mediaType: 'application/epub+zip',
+    mustInclude: [
+      '**Authors:** Test Author',
+      'A test EPUB document for MarkItDown testing',
+      '# Chapter 1: Test Content',
+      'This is a **test** paragraph with some formatting',
+      '* A bullet point',
+      '* Another point',
+      '# Chapter 2: More Content',
+      '*different* style',
+      '> This is a blockquote for testing',
+    ],
+    mustNotInclude: [],
   },
   {
     filename: 'random.bin',
