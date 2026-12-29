@@ -7,6 +7,8 @@ import type { ConverterRegistry } from '../../conversion/nouns.ts';
 import { plainTextConverter } from '../../conversion/plain-text.ts';
 import type { ReadRegistry, SaveRegistry } from '../../conversion/ports.ts';
 import { rssConverter } from '../../conversion/rss.ts';
+import { xlsConverter } from '../../conversion/xls.ts';
+import { xlsxConverter } from '../../conversion/xlsx.ts';
 
 export type RegistryMock = {
   readonly read: ReadRegistry;
@@ -17,6 +19,8 @@ export type RegistryMock = {
 export const createDefaultRegistry = (): ConverterRegistry => ({
   converters: [
     docxConverter,
+    xlsxConverter,
+    xlsConverter,
     epubConverter,
     csvConverter,
     htmlConverter,

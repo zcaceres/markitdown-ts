@@ -10,12 +10,16 @@ import { plainTextConverter } from './plain-text.ts';
 import { supportedFormats } from './queries.ts';
 import { rssConverter } from './rss.ts';
 import { convert, registerConverter } from './verbs.ts';
+import { xlsConverter } from './xls.ts';
+import { xlsxConverter } from './xlsx.ts';
 
 const encoder = new TextEncoder();
 
 const defaultRegistry = (): ConverterRegistry => ({
   converters: [
     docxConverter,
+    xlsxConverter,
+    xlsConverter,
     epubConverter,
     csvConverter,
     htmlConverter,
@@ -61,6 +65,8 @@ describe('supportedFormats (CC-1)', () => {
         '.text',
         '.toml',
         '.txt',
+        '.xls',
+        '.xlsx',
         '.xml',
         '.yaml',
         '.yml',
@@ -70,9 +76,12 @@ describe('supportedFormats (CC-1)', () => {
         'application/csv',
         'application/epub',
         'application/epub+zip',
+        'application/excel',
         'application/json',
         'application/markdown',
         'application/rss+xml',
+        'application/vnd.ms-excel',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         'application/x-epub+zip',
         'application/x-ipynb+json',

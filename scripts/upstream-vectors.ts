@@ -218,6 +218,26 @@ export const CORE_UPSTREAM_VECTORS: readonly UpstreamVector[] = [
     mustNotInclude: [],
   },
   {
+    filename: 'test.xlsx',
+    mediaType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    mustInclude: [
+      '## 09060124-b5e7-4717-9d07-3c046eb',
+      '6ff4173b-42a5-4784-9b19-f49caff4d93d',
+      'affc7dad-52dc-4b98-9b5d-51e65d8a8ad0',
+    ],
+    mustNotInclude: [],
+  },
+  {
+    filename: 'test.xls',
+    mediaType: 'application/vnd.ms-excel',
+    mustInclude: [
+      '## 09060124-b5e7-4717-9d07-3c046eb',
+      '6ff4173b-42a5-4784-9b19-f49caff4d93d',
+      'affc7dad-52dc-4b98-9b5d-51e65d8a8ad0',
+    ],
+    mustNotInclude: [],
+  },
+  {
     filename: 'random.bin',
     mustInclude: [],
     mustNotInclude: [],
