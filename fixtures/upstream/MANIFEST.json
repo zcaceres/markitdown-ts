@@ -90,6 +90,11 @@
       "sha256": "60bc053abcbdb10588c9bdc7d59436a8b09604b1e7d5e57a093ba31e555e1505"
     },
     {
+      "filename": "test_outlook_msg.msg",
+      "bytes": 13312,
+      "sha256": "028d84ffe67e1865009669d13d4c12682943b32eccf7f84a8da1899db63b0131"
+    },
+    {
       "filename": "test_rss.xml",
       "bytes": 280581,
       "sha256": "d94148d91336e3c87cc4311b0e9f780ccb405d5ff075e6b814b5bc955094d7c2"

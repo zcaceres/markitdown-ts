@@ -4,6 +4,7 @@ import { epubConverter } from '../../conversion/epub.ts';
 import { htmlConverter } from '../../conversion/html.ts';
 import { ipynbConverter } from '../../conversion/ipynb.ts';
 import type { ConverterRegistry } from '../../conversion/nouns.ts';
+import { outlookMsgConverter } from '../../conversion/outlook-msg.ts';
 import { plainTextConverter } from '../../conversion/plain-text.ts';
 import type { ReadRegistry, SaveRegistry } from '../../conversion/ports.ts';
 import { pptxConverter } from '../../conversion/pptx.ts';
@@ -24,6 +25,7 @@ export const createDefaultRegistry = (): ConverterRegistry => ({
     xlsxConverter,
     xlsConverter,
     epubConverter,
+    outlookMsgConverter,
     csvConverter,
     htmlConverter,
     ipynbConverter,

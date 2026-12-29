@@ -305,6 +305,19 @@ export const CORE_UPSTREAM_VECTORS: readonly UpstreamVector[] = [
     mustNotInclude: ['data:image/svg+xml;base64,'],
   },
   {
+    filename: 'test_outlook_msg.msg',
+    mediaType: 'application/vnd.ms-outlook',
+    mustInclude: [
+      '# Email Message',
+      '**From:** test.sender@example.com',
+      '**To:** test.recipient@example.com',
+      '**Subject:** Test Email Message',
+      '## Content',
+      'This is the body of the test email message',
+    ],
+    mustNotInclude: [],
+  },
+  {
     filename: 'random.bin',
     mustInclude: [],
     mustNotInclude: [],
