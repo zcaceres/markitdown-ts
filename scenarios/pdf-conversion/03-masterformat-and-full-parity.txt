@@ -1,0 +1,22 @@
+# PD-10, D10, D28: Merge standalone MasterFormat partial-numbering lines directly above their text lines
+> pdf-extractor mock-pages [{"width":612,"height":792,"plainText":"INTENT\\n.1\\nThe\sintent\sof\sthis\sRequest\sfor\sProposal.\\n.2\\nAvailable\sinformation\srelative\sto\sthe\sproject.","words":[]}]
+pdf-extractor: mocked (1 page)
+> convert --ext .pdf --text %PDF-1.4\nmasterformat-adjacent
+status: ok
+markdown: "INTENT\n.1 The intent of this Request for Proposal.\n.2 Available information relative to the project."
+
+# PD-10, D10, D28: Merge standalone MasterFormat partial-numbering lines across blank and whitespace-only lines while preserving surrounding paragraphs and non-matching markers
+> pdf-extractor mock-pages [{"width":612,"height":792,"plainText":"Heading\\n\\n.1\\n\\n\s\\t\\nThe\sintent\sof\sthis\sRequest...\\nContinuation.\\n\\n.10\\n\\nAvailable\sinformation.\\n\\n1.\\nStandard\slist\\n\\n1.2\\nSubheading\\n\\n.3","words":[]}]
+pdf-extractor: mocked (1 page)
+> convert --ext .pdf --text %PDF-1.4\nmasterformat-blanks
+status: ok
+markdown: "Heading\n\n.1 The intent of this Request...\nContinuation.\n\n.10 Available information.\n\n1.\nStandard list\n\n1.2\nSubheading\n\n.3"
+
+# PD-10, D28: Apply MasterFormat partial-numbering cleanup on plain-text fallback outputs as well
+> pdf-extractor mock-pages [{"width":612,"height":792,"plainText":"","words":[]}]
+pdf-extractor: mocked (1 page)
+> pdf-extractor mock-fallback .1\n\nFallback\sclause\stext
+pdf-extractor: fallback set
+> convert --ext .pdf --text %PDF-1.4\nmasterformat-fallback
+status: ok
+markdown: ".1 Fallback clause text"

@@ -5,6 +5,26 @@
   "basePath": "packages/markitdown/tests/test_files",
   "files": [
     {
+      "filename": "MEDRPT-2024-PAT-3847_medical_report_scan.pdf",
+      "bytes": 282554,
+      "sha256": "4a8081920ba09337c436df8ad3da8ea6473b64176bf9191e568bc95815b723e6"
+    },
+    {
+      "filename": "RECEIPT-2024-TXN-98765_retail_purchase.pdf",
+      "bytes": 8459,
+      "sha256": "23b00e2e069e038d54e4c23b3868569393d2874823201e3c0b7a363ffd233fc6"
+    },
+    {
+      "filename": "REPAIR-2022-INV-001_multipage.pdf",
+      "bytes": 176629,
+      "sha256": "83614c95e5cfe2207eeeba9973977b3bf054eb41bdd14eb753f5b53c1588c2fe"
+    },
+    {
+      "filename": "SPARSE-2024-INV-1234_borderless_table.pdf",
+      "bytes": 19649,
+      "sha256": "784fef202eb748d5d274eaaf2ded51dfd0d0d1e92225e84fd33dafc2333d15d3"
+    },
+    {
       "filename": "equations.docx",
       "bytes": 15235,
       "sha256": "339b064492530598859de0bde8504de7a4aefead88210baf3e9f3db0ed925b40"
@@ -13,6 +33,31 @@
       "filename": "json_late_non_ascii.json",
       "bytes": 10802,
       "sha256": "089c09ee98fc95a732fd454f905ffe8a5f808692d4b7975afc7662159d914d1f"
+    },
+    {
+      "filename": "masterformat_partial_numbering.pdf",
+      "bytes": 2114,
+      "sha256": "de5bfd981f890d7b8a9544c34633f365449886e430bdfb2ea4ff6f0fad61ca63"
+    },
+    {
+      "filename": "movie-theater-booking-2024.pdf",
+      "bytes": 3798,
+      "sha256": "08c34236fcfa228f4caf9c6b0eb4b4f2a9a316938117fe941cae225ef0ee0318"
+    },
+    {
+      "filename": "pdf_cleanup_form.pdf",
+      "bytes": 501108,
+      "sha256": "f372c0fa9b03bc625a69942c07f6f79901ed1d1ac19111a022e1a60e85e5e2ae"
+    },
+    {
+      "filename": "pdf_cleanup_mixed.pdf",
+      "bytes": 425081,
+      "sha256": "356de1548e0560e58302b873ba9bacf5024a8be5fe384bc21d670fa4db407ccc"
+    },
+    {
+      "filename": "pdf_cleanup_plain.pdf",
+      "bytes": 273125,
+      "sha256": "4a4d81895e5fc428144986a9835e57bf534093508352c96afea264bf826a73c5"
     },
     {
       "filename": "pptx_empty_body_run.pptx",
@@ -58,6 +103,11 @@
       "filename": "test.json",
       "bytes": 229,
       "sha256": "d489e024aee6ef05f4c6eba3c64fe14404b7b39281385ead3eae0afec92dfe7f"
+    },
+    {
+      "filename": "test.pdf",
+      "bytes": 92971,
+      "sha256": "77c4014cf15ea5e56663e9b8093ddc2a89a9224c15d6a9eb2aa8af2b48e1b237"
     },
     {
       "filename": "test.pptx",
