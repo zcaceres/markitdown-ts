@@ -5,12 +5,14 @@ import { htmlConverter } from '../../conversion/html.ts';
 import { ipynbConverter } from '../../conversion/ipynb.ts';
 import type { ConverterRegistry } from '../../conversion/nouns.ts';
 import { outlookMsgConverter } from '../../conversion/outlook-msg.ts';
+import { createPdfConverter } from '../../conversion/pdf.ts';
 import { plainTextConverter } from '../../conversion/plain-text.ts';
-import type { ReadRegistry, SaveRegistry } from '../../conversion/ports.ts';
+import type { PdfExtractor, ReadRegistry, SaveRegistry } from '../../conversion/ports.ts';
 import { pptxConverter } from '../../conversion/pptx.ts';
 import { rssConverter } from '../../conversion/rss.ts';
 import { xlsConverter } from '../../conversion/xls.ts';
 import { xlsxConverter } from '../../conversion/xlsx.ts';
+import { serverlessPdfjsExtractor } from '../pdf/serverless-pdfjs.ts';
 
 export type RegistryMock = {
   readonly read: ReadRegistry;
@@ -18,8 +20,9 @@ export type RegistryMock = {
 };
 
 /** Default built-in converter registry fixtures. */
-export const createDefaultRegistry = (): ConverterRegistry => ({
+export const createDefaultRegistry = (pdfExtractor: PdfExtractor = serverlessPdfjsExtractor): ConverterRegistry => ({
   converters: [
+    createPdfConverter(pdfExtractor),
     docxConverter,
     pptxConverter,
     xlsxConverter,

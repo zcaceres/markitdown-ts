@@ -1,4 +1,5 @@
 import type { ConverterName, Result } from '../shared/types.ts';
+import type { PdfExtractor } from './ports.ts';
 
 export type StreamInfo = {
   readonly mediaType?: string;
@@ -42,9 +43,62 @@ export const DEFAULT_ARCHIVE_LIMITS: ArchiveLimits = {
   ratioGraceBytes: 1024 * 1024,
 };
 
+export type PdfLimits = {
+  readonly maxInputBytes: number;
+  readonly maxCharsPerPage: number;
+  readonly maxTotalChars: number;
+  readonly maxOutputChars: number;
+};
+
+/** Default PDF extraction limits aligned with upstream markitdown v0.1.10 (D6, D29). */
+export const DEFAULT_PDF_LIMITS: PdfLimits = {
+  maxInputBytes: 128 * 1024 * 1024,
+  maxCharsPerPage: 100_000,
+  maxTotalChars: 2_000_000,
+  maxOutputChars: 10_000_000,
+};
+
+export type PdfWord = {
+  readonly text: string;
+  readonly x0: number;
+  readonly x1: number;
+  readonly top: number;
+  readonly bottom: number;
+};
+
+export type PdfExtractedPage = {
+  readonly width: number;
+  readonly height: number;
+  readonly words: readonly PdfWord[];
+  readonly plainText: string;
+};
+
+export type PdfExtractedDocument = {
+  readonly pages: readonly PdfExtractedPage[];
+  readonly fallbackText?: string;
+  readonly plainFallbackAvailable?: boolean;
+};
+
+export type PdfExtractMode = 'structured' | 'plain';
+
+export type PdfExtractError =
+  | { readonly kind: 'corrupt'; readonly message: string }
+  | { readonly kind: 'encrypted'; readonly message: string }
+  | { readonly kind: 'extract_failed'; readonly message: string }
+  | { readonly kind: 'resource_limit_exceeded'; readonly message: string };
+
+export type PdfCharacterBudget = {
+  readonly addPageChars: (pageIndex: number, count: number) => Result<void, PdfExtractError>;
+  readonly addOutputChars: (count: number) => Result<void, PdfExtractError>;
+  readonly checkOutputAddition: (count: number) => Result<void, PdfExtractError>;
+  readonly check: () => Result<void, PdfExtractError>;
+};
+
 export type ConversionOptions = {
   readonly keepDataUris?: boolean;
   readonly archiveLimits?: Partial<ArchiveLimits>;
+  readonly pdfLimits?: Partial<PdfLimits>;
+  readonly pdfExtractor?: PdfExtractor;
   readonly styleMap?: string | readonly string[];
 };
 
