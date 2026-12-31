@@ -10,7 +10,7 @@ Each journey's user-visible behavior lives in its acceptance criteria, which ref
 
 - **core-conversion:** Library Caller and Converter Author convert bytes or streams through the priority-ordered converter registry (Plain Text, CSV, HTML, RSS/Atom, Jupyter Notebooks), register custom converters, and receive normalized Markdown ([acceptance criteria](docs/journeys/core-conversion/acceptance-criteria.md)).
 - **office-documents:** Library Caller converts structured local document formats (DOCX with OMML math, XLSX/XLS, PPTX, EPUB, Outlook MSG) over bytes and streams ([acceptance criteria](docs/journeys/office-documents/acceptance-criteria.md)).
-- **pdf-conversion:** Library Caller converts PDFs using dual-engine layout, table, form, and fallback text extraction enforced by configurable PDF limits *(planned)*.
+- **pdf-conversion:** Library Caller converts PDFs using dual-engine layout, table, form, and fallback text extraction enforced by configurable PDF limits ([acceptance criteria](docs/journeys/pdf-conversion/acceptance-criteria.md)).
 - **archive-conversion:** Library Caller converts nested ZIP archives recursively under configurable archive limits with structured warnings for unconvertible members *(planned)*.
 - **web-conversion:** Library Caller fetches and converts `http`, `https`, and `data` URIs and HTTP responses, including Wikipedia and Bing SERP extraction, under timeout, response-size, and optional URL policy rules *(planned)*.
 - **youtube-conversion:** Library Caller converts YouTube watch pages with video metadata and caption transcripts using Clock-driven retries and structured warnings when transcripts are unavailable *(planned)*.
@@ -53,6 +53,7 @@ nouns as *(derived)* and explain how they are calculated; derived nouns are neve
 - **Conversion Warning:** a structured non-fatal notice attached to a conversion result when partial content such as an unconvertible archive member or an unavailable YouTube transcript was skipped (D9).
 - **Conversion Error:** a typed refusal returned when a conversion cannot complete, categorized by failure kind (D5).
 - **Resource Limits:** configurable caps governing archive expansion, PDF extraction, `stdin` input size, and HTTP fetch timeout and response size (D6, D13).
+- **PDF Extractor:** a swappable low-level PDF parser port that extracts positioned page words and plain text under a character budget, defaulting to a universal serverless PDF.js adapter (D27).
 - **Supported Formats** *(derived)*: the deduplicated list of file extensions and media types handled by currently registered converters, computed from the active registry rather than hardcoded separately (D3, D8).
 - **Tool Description** *(derived)*: machine-readable CLI capability metadata (supported formats, flags, input and output modes, exit codes, and environment variables) computed from the active converter registry and CLI specification (D3).
 - **Batch Outcome** *(derived)*: aggregate CLI batch status (`success`, `partial`, or `error`) and exit code computed from the individual conversion results in a batch run (D3, U2).
@@ -71,6 +72,7 @@ behavior rather than as a `D#`.
 | System | What we need from it | Source |
 |---|---|---|
 | Clock | Current time and deterministic waits for timeouts and retry backoff | Harness built-in |
+| PDF Extractor | Low-level PDF binary parsing, font and CMap decoding, and positioned word and plain-text extraction under a character budget (defaulting to universal serverless PDF.js) | D1, D27, I1 |
 | Local Filesystem | Reading local files, expanding glob patterns, and writing `-o` output files in the Node and Bun shell | D1, D3, D4 |
 | Standard I/O and Environment | Reading `stdin` (capped per D13), writing `stdout` and `stderr`, setting exit codes, and reading `MARKITDOWN_*` variables | D3, D13 |
 | HTTP Network | Fetching `http` and `https` URLs with timeout, response-byte caps, and optional caller URL policy hooks | D2, D6, D11, D13 |
@@ -91,7 +93,7 @@ behavior rather than as a `D#`.
 
 ### Supported Formats and Enrichments
 
-- Support core local document and archive formats: Plain Text (with charset decoding), CSV, HTML, DOCX (with OMML math), XLSX and XLS, PDF (dual-engine layout/table/form extraction plus fallback), PPTX, EPUB, Jupyter Notebooks, RSS and Atom, Outlook MSG, and recursive ZIP archives (D2, D23, D24, D25, U1).
+- Support core local document and archive formats: Plain Text (with charset decoding), CSV, HTML, DOCX (with OMML math), XLSX and XLS, PDF (dual-engine layout/table/form extraction plus fallback), PPTX, EPUB, Jupyter Notebooks, RSS and Atom, Outlook MSG, and recursive ZIP archives (D2, D23, D24, D25, D27, D28, D29).
 - Support web and URI inputs (`http`, `https`, `file`, and `data` URIs) plus specialized extractors for Wikipedia, Bing SERP, and YouTube watch pages with caption transcripts (D2, D11, U3).
 - Support local media metadata extraction for images and audio via ExifTool (`>= 12.24`), Vision LLM captioning for standalone images and PPTX images when `llmClient` and `llmModel` are provided, and Vision LLM OCR over embedded images in PDF, DOCX, PPTX, and XLSX when `enableOcr` is explicitly enabled (D2, D7, D12, I4, U3).
 - Fail closed whenever an explicitly configured ExifTool or Vision LLM enrichment fails (D7, I4).
@@ -106,7 +108,7 @@ behavior rather than as a `D#`.
 ## Non-Functional Requirements
 
 - **Runtime portability:** Pure conversion logic uses standard JavaScript and Web primitives (`Uint8Array` and Web APIs) so byte and stream conversion runs across Node.js (`>= 22`), Bun, Deno, and browser or edge runtimes without runtime-specific APIs like `Bun.Glob` or CommonJS `require.resolve`; filesystem, subprocess, and CLI I/O are isolated in Node and Bun shell adapters (D1, I1).
-- **Resource safety:** Configurable `Resource Limits` govern archive expansion (defaults: 32 MB member, 128 MB total uncompressed, 10,000 entries, depth 16, 100x compression ratio with 1 MB grace, allowlisting only STORED and DEFLATED compression), PDF extraction (defaults: 128 MB input, 100,000 chars/page, 2,000,000 total chars, 10,000,000 output chars), CLI `stdin` size (default: 500 MB), and HTTP fetch timeout and response size (defaults: 30 seconds and 128 MB); exceeding any cap fails explicitly (D6, D13, D23, I3).
+- **Resource safety:** Configurable `Resource Limits` govern archive expansion (defaults: 32 MB member, 128 MB total uncompressed, 10,000 entries, depth 16, 100x compression ratio with 1 MB grace, allowlisting only STORED and DEFLATED compression), PDF extraction (defaults: 128 MB input, 100,000 chars/page, 2,000,000 total chars, 10,000,000 output chars), CLI `stdin` size (default: 500 MB), and HTTP fetch timeout and response size (defaults: 30 seconds and 128 MB); exceeding any cap fails explicitly (D6, D13, D23, D29, I3).
 - **Security boundaries:** ExifTool execution is gated on reported version `>= 12.24` (CVE-2021-22204 mitigation) (I4). Remote URL fetching runs with host process privileges by default and accepts caller-supplied URL validator hooks or custom HTTP fetchers for server-side SSRF control (D11).
 - **Deterministic testing:** Time-dependent behaviors (such as HTTP timeouts and YouTube transcript retries) obtain time through the `Clock` port so all scenarios execute deterministically (D1, U3).
 - **Upstream parity and benchmarking:** Supported format journeys verify output fidelity against upstream `microsoft/markitdown` v0.1.10 fixtures and assertion vectors (`fixtures/upstream/`) in CI across Node.js (`>= 22`) and Bun, complemented by an on-demand differential quality and latency benchmark against Python `markitdown` v0.1.10 (D1, D18, D22).
@@ -213,7 +215,7 @@ question is resolved.
 
 ### D19. Precise structured-format failures stop dispatch immediately
 
-- **Decided (2026-12-26):** Generic containers such as `.xml`, `application/json`, or `application/zip` fall through when content sniffing indicates they are not a specialized format. When a Source Input explicitly declares a precise structured format (`.ipynb`, `.rss`, `.atom`, `.docx`, `.xlsx`, `.xls`, `.pptx`, `.epub`, `.msg`, or their specialized media types) and is corrupt or missing required container parts (such as `word/document.xml`, `xl/workbook.xml`, `ppt/presentation.xml`, `META-INF/container.xml`, or MAPI `__properties_version1.0`), dispatch stops immediately across all remaining converters and guesses—including Plain Text and conflicting binary-sniffed guesses under D8—and returns a conversion-failure `Conversion Error`.
+- **Decided (2026-12-26):** Generic containers such as `.xml`, `application/json`, or `application/zip` fall through when content sniffing indicates they are not a specialized format. When a Source Input explicitly declares a precise structured format (`.ipynb`, `.rss`, `.atom`, `.docx`, `.xlsx`, `.xls`, `.pptx`, `.epub`, `.msg`, non-ZIP `.pdf`, or their specialized media types) and is corrupt, password-encrypted, or missing required container parts (such as `word/document.xml`, `xl/workbook.xml`, `ppt/presentation.xml`, `META-INF/container.xml`, or MAPI `__properties_version1.0`), dispatch stops immediately across all remaining converters and guesses—including Plain Text and conflicting binary-sniffed guesses under D8—and returns a conversion-failure `Conversion Error` (see also D29).
 
 ### D20. Extract media-type charset parameter into Stream Info
 
@@ -243,11 +245,22 @@ question is resolved.
 
 - **Decided (2026-12-26):** When a Source Input carries no extension or media-type hint (or a generic container hint such as `application/zip` or `application/octet-stream`), Stream Info resolution inspects ZIP container entries (`mimetype` / `META-INF/container.xml` for EPUB, `word/document.xml` for DOCX, `xl/workbook.xml` for XLSX, `ppt/presentation.xml` for PPTX) and OLE2 container streams (`Workbook` / `Book` for XLS, `__properties_version1.0` + `__recip_version1.0_#00000000` for Outlook MSG) so hintless binary buffers dispatch to the matching built-in converter automatically.
 
+### D27. Universal serverless PDF extraction behind a swappable PDF extractor port
+
+- **Decided (2026-12-29):** Low-level PDF binary parsing, font and CMap decoding, and positioned text-item extraction run behind an internal `PdfExtractor` port so pure domain code owns layout, limits, and refusals independently of the underlying parser. The default built-in adapter uses a universal serverless PDF.js build over `Uint8Array` with zero filesystem, subprocess, or runtime-specific I/O under D1 and I1, while callers and tests can inject an alternative extractor through conversion options.
+
+### D28. Upstream v0.1.10 PDF Markdown formatting and layout conventions
+
+- **Decided (2026-12-29):** PDF conversion follows upstream `microsoft/markitdown` v0.1.10 formatting rules. Each page runs word-based adaptive X-column form and borderless-table detection emitting aligned Markdown pipe tables alongside inline prose, falling back to whole-document plain-text extraction only when zero pages contain form or table structure (or when structured extraction fails for a non-limit reason or yields empty text). Pages join with `\n\n` without extra divider lines or inferred headings, standalone MasterFormat partial-numbering lines (such as `.1`, `.2`, `.10`) merge with the next non-blank line across zero or more blank lines, and image-only scanned PDFs without `enableOcr` (D12) succeed with empty Markdown.
+
+### D29. PDF Resource Limits, streaming input guard, ZIP exclusion, and terminal refusals
+
+- **Decided (2026-12-29):** PDF conversion accepts per-conversion `pdfLimits` (`maxInputBytes`, `maxCharsPerPage`, `maxTotalChars`, `maxOutputChars`, defaulting to D6) and rejects non-positive or non-integer values with `invalid_input` under D5 and I2. During `convertStream`, inputs recognized as PDF (by `.pdf`, `application/pdf`, or `application/x-pdf` hint or a leading `%PDF-` header, while excluding ZIP signatures `PK\x03\x04`, `PK\x05\x06`, and `PK\x07\x08`) enforce `maxInputBytes` incrementally as chunks arrive, whereas non-PDF inputs and ZIP-prefixed inputs are excluded from PDF matching and PDF input limits so matching archive-based converters handle them normally. Exceeding any PDF limit stops dispatch immediately with a terminal `resource_limit_exceeded` error without retrying fallback extraction (I3, I5), and corrupt or password-encrypted PDFs stop dispatch immediately with a terminal `conversion_failed` error (D19, I5).
+
 ## Undecided Questions
 
 | # | Question | Meanwhile |
 |---|---|---|
-| U1 | For the PDF journey: what exact Markdown formatting conventions (headings, page separators, tables, forms, MasterFormat numbering) hold where upstream v0.1.10 and legacy TypeScript differ? (Office and EPUB conventions settled in D24 and D25.) | Follow upstream `microsoft/markitdown` v0.1.10 output conventions where defined, and preserve legacy dual-engine PDF table/form extraction and MasterFormat partial-numbering merge until settled in `pdf-conversion`. |
 | U2 | For the CLI journey: what exact `--json` schema fields and multi-failure batch exit-code precedence should hold? | Preserve legacy JSON envelope v1 (extending with `warnings` per D9) and exit with the first failure's exit code until settled in the CLI journey. |
 | U3 | For the YouTube and Vision LLM journeys: what exact retry count, backoff schedule, and embedded-image OCR render/count limits should apply? | Use 3 attempts with 2-second backoff via Clock for YouTube transcripts and upstream `markitdown-ocr` default image/render limits until settled in those journeys. |
 
@@ -257,3 +270,4 @@ One-line pointers so older references to a `U#` still resolve to the decision th
 
 | # | Resolved by |
 |---|---|
+| U1 | D28 |
