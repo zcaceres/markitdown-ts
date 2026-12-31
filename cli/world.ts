@@ -1,5 +1,6 @@
 import { type ClockMock, createClockMock } from '../src/integrations/clock/mock.ts';
-import { createRegistryMock, type RegistryMock } from '../src/integrations/registry/mock.ts';
+import { createPdfExtractorMock, type PdfExtractorMock } from '../src/integrations/pdf/mock.ts';
+import { createDefaultRegistry, createRegistryMock, type RegistryMock } from '../src/integrations/registry/mock.ts';
 
 /**
  * The outside world, as the harness plays it: one in-memory mock per external system, each in
@@ -9,10 +10,15 @@ import { createRegistryMock, type RegistryMock } from '../src/integrations/regis
  */
 export type World = {
   readonly clock: ClockMock;
+  readonly pdfExtractor: PdfExtractorMock;
   readonly registry: RegistryMock;
 };
 
-export const createWorld = (): World => ({
-  clock: createClockMock(),
-  registry: createRegistryMock(),
-});
+export const createWorld = (): World => {
+  const pdfExtractor = createPdfExtractorMock();
+  return {
+    clock: createClockMock(),
+    pdfExtractor,
+    registry: createRegistryMock(createDefaultRegistry(pdfExtractor.extract)),
+  };
+};

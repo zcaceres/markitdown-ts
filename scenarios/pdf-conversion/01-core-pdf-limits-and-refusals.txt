@@ -1,0 +1,69 @@
+# PD-1, D2, D8: Built-in Supported Formats includes PDF extension and media types
+> supported-formats
+extensions: .atom .cfg .conf .csv .docx .env .epub .htm .html .ini .ipynb .json .jsonl .log .markdown .md .msg .pdf .pptx .rss .text .toml .txt .xls .xlsx .xml .yaml .yml
+media-types: application/atom+xml application/csv application/epub application/epub+zip application/excel application/json application/markdown application/pdf application/rss+xml application/vnd.ms-excel application/vnd.ms-outlook application/vnd.openxmlformats-officedocument.presentationml.presentation application/vnd.openxmlformats-officedocument.spreadsheetml.sheet application/vnd.openxmlformats-officedocument.wordprocessingml.document application/x-epub+zip application/x-ipynb+json application/x-pdf application/xhtml+xml application/xml text/* text/csv text/html
+
+# PD-2, PD-4, D1, D10, D27, D28, D29, I1: Sniff and convert a hintless valid PDF over bytes and stream using the default universal serverless PDF.js extractor
+> convert --hex 255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020363132203739325d202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203420302052203e3e203e3e202f436f6e74656e7473203520302052203e3e0a656e646f626a0a342030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a352030206f626a0a3c3c202f4c656e677468203436203e3e0a73747265616d0a4254202f463120313220546620373220373230205464202848656c6c6f2050444620776f726c642920546a2045540a656e6473747265616d0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333131203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430370a2525454f460a
+status: ok
+markdown: "Hello PDF world"
+> convert --stream --hex 255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020363132203739325d202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203420302052203e3e203e3e202f436f6e74656e7473203520302052203e3e0a656e646f626a0a342030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a352030206f626a0a3c3c202f4c656e677468203436203e3e0a73747265616d0a4254202f463120313220546620373220373230205464202848656c6c6f2050444620776f726c642920546a2045540a656e6473747265616d0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333131203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430370a2525454f460a
+status: ok
+markdown: "Hello PDF world"
+
+# PD-5, D12, D28: Convert an image-only scanned PDF without OCR enabled into empty Markdown
+> convert --fixture MEDRPT-2024-PAT-3847_medical_report_scan.pdf
+status: ok
+markdown: ""
+
+# PD-3, PD-12, D8, D29: Exclude ZIP-prefixed inputs from PDF matching and PDF input limits despite .pdf or application/pdf hints
+> convert --ext .pdf --pdf-max-input-bytes 10 --fixture test.epub
+status: ok
+title: "Test EPUB Document"
+markdown: "**Title:** Test EPUB Document\n**Authors:** Test Author\n**Language:** en\n**Description:** A test EPUB document for MarkItDown testing\n**Identifier:** test-book-id\n\n## Test EPUB Document\n\n1. [Chapter 1](chap_1.xhtml)\n2. [Chapter 2](chap_2.xhtml)\n\n# Chapter 1: Test Content\n\nThis is a **test** paragraph with some formatting.\n\nIt includes:\n\n* A bullet point\n* Another point\n\n# Chapter 2: More Content\n\nHere's a second chapter with a *different* style.\n\n> This is a blockquote for testing."
+> convert --media-type application/pdf --stream --pdf-max-input-bytes 10 --fixture test.epub
+status: ok
+title: "Test EPUB Document"
+markdown: "**Title:** Test EPUB Document\n**Authors:** Test Author\n**Language:** en\n**Description:** A test EPUB document for MarkItDown testing\n**Identifier:** test-book-id\n\n## Test EPUB Document\n\n1. [Chapter 1](chap_1.xhtml)\n2. [Chapter 2](chap_2.xhtml)\n\n# Chapter 1: Test Content\n\nThis is a **test** paragraph with some formatting.\n\nIt includes:\n\n* A bullet point\n* Another point\n\n# Chapter 2: More Content\n\nHere's a second chapter with a *different* style.\n\n> This is a blockquote for testing."
+
+# PD-12, D6, D29: Non-PDF stream larger than maxInputBytes is not subject to PDF input limits
+> convert --ext .txt --stream --pdf-max-input-bytes 10 --text Plain\stext\slarger\sthan\sten\sbytes
+status: ok
+markdown: "Plain text larger than ten bytes"
+
+# PD-11, D5, D6, D29, I2: Refuse non-positive or non-integer PDF Resource Limits with invalid_input
+> convert --ext .pdf --pdf-max-input-bytes 0 --text %PDF-1.4\n
+error: invalid_input: invalid pdfLimits.maxInputBytes: must be a positive integer
+> convert --ext .pdf --pdf-max-chars-per-page 1.5 --text %PDF-1.4\n
+error: invalid_input: invalid pdfLimits.maxCharsPerPage: must be a positive integer
+
+# PD-6, PD-4, D27, D28, I1: Use a swappable PDF extractor and join multi-page outputs with blank lines
+> pdf-extractor mock-pages [{"plainText":"Page\sone\stext"},{"plainText":"Page\stwo\stext"}]
+pdf-extractor: mocked (2 pages)
+> convert --ext .pdf --text %PDF-1.4\nplaceholder
+status: ok
+markdown: "Page one text\n\nPage two text"
+
+# PD-12, D5, D6, D29, I2, I3, I5: Refuse byte, stream, per-page, total, and output PDF limits immediately without falling back to a generic converter
+> register-converter GenericPdfFallback --priority generic --ext .pdf --template Fallback:\s{{text}}
+registered: GenericPdfFallback (generic)
+> convert --ext .pdf --pdf-max-input-bytes 10 --text %PDF-1.4\n0123456789
+error: resource_limit_exceeded: PDF input exceeds maxInputBytes limit (10 bytes)
+> convert --ext .pdf --stream --pdf-max-input-bytes 10 --text %PDF-1.4\n0123456789
+error: resource_limit_exceeded: PDF input exceeds maxInputBytes limit (10 bytes)
+> convert --ext .pdf --pdf-max-chars-per-page 5 --text %PDF-1.4\nplaceholder
+error: resource_limit_exceeded: PDF page exceeds maxCharsPerPage limit (5 chars)
+> convert --ext .pdf --pdf-max-total-chars 20 --text %PDF-1.4\nplaceholder
+error: resource_limit_exceeded: PDF exceeds maxTotalChars limit (20 chars)
+> convert --ext .pdf --pdf-max-output-chars 10 --text %PDF-1.4\nplaceholder
+error: resource_limit_exceeded: PDF output exceeds maxOutputChars limit (10 chars)
+
+# PD-13, D5, D19, D29, I2, I5: Refuse encrypted PDFs and corrupt declared PDFs immediately without falling back to Plain Text or generic converters
+> pdf-extractor fail-next encrypted password\srequired
+pdf-extractor: will fail next call (encrypted)
+> convert --ext .pdf --text %PDF-1.4\nencrypted
+error: conversion_failed: conversion failed (PDF: encrypted PDF: password required)
+> pdf-extractor reset
+pdf-extractor: default
+> convert --ext .pdf --charset utf-8 --text Not\sa\svalid\sPDF\sdocument
+error: conversion_failed: conversion failed (PDF: invalid PDF: invalid PDF structure)

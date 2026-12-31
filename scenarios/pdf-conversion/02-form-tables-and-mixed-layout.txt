@@ -1,0 +1,52 @@
+# PD-7, D10, D28: Render borderless multi-column table interleaved with prose in reading order as aligned Markdown pipe table
+> pdf-extractor mock-pages [{"width":612,"height":792,"plainText":"Header\sline\\nCode\sName\sPrice\\nA1\sBolt\s$5\\nB2\sNut\s$2\\nFooter\snote","words":[{"text":"Header\sline","x0":40,"x1":120,"top":20,"bottom":32},{"text":"Code","x0":40,"x1":70,"top":50,"bottom":62},{"text":"Name","x0":160,"x1":195,"top":50,"bottom":62},{"text":"Price","x0":300,"x1":335,"top":50,"bottom":62},{"text":"A1","x0":40,"x1":55,"top":70,"bottom":82},{"text":"Bolt","x0":160,"x1":185,"top":70,"bottom":82},{"text":"$5","x0":300,"x1":315,"top":70,"bottom":82},{"text":"B2","x0":40,"x1":55,"top":90,"bottom":102},{"text":"Nut","x0":160,"x1":180,"top":90,"bottom":102},{"text":"$2","x0":300,"x1":315,"top":90,"bottom":102},{"text":"Footer\snote","x0":40,"x1":115,"top":130,"bottom":142}]}]
+pdf-extractor: mocked (1 page)
+> convert --ext .pdf --text %PDF-1.4\nform
+status: ok
+markdown: "Header line\n| Code | Name | Price |\n| ---- | ---- | ----- |\n| A1   | Bolt | $5    |\n| B2   | Nut  | $2    |\nFooter note"
+
+# PD-8, D28: Preserve form tables on form pages and plain prose on plain pages in a mixed PDF
+> pdf-extractor mock-pages [{"width":612,"height":792,"plainText":"Code\sName\sPrice\\nA1\sBolt\s$5","words":[{"text":"Code","x0":40,"x1":70,"top":50,"bottom":62},{"text":"Name","x0":160,"x1":195,"top":50,"bottom":62},{"text":"Price","x0":300,"x1":335,"top":50,"bottom":62},{"text":"A1","x0":40,"x1":55,"top":70,"bottom":82},{"text":"Bolt","x0":160,"x1":185,"top":70,"bottom":82},{"text":"$5","x0":300,"x1":315,"top":70,"bottom":82}]},{"width":612,"height":792,"plainText":"Narrative\sprose\son\spage\stwo.","words":[{"text":"Narrative\sprose\son\spage\stwo.","x0":40,"x1":210,"top":50,"bottom":62}]}]
+pdf-extractor: mocked (2 pages)
+> convert --ext .pdf --text %PDF-1.4\nmixed
+status: ok
+markdown: "| Code | Name | Price |\n| ---- | ---- | ----- |\n| A1   | Bolt | $5    |\n\nNarrative prose on page two."
+
+# PD-8, D28: Fall back to prose extraction when zero pages contain form or table structure
+> pdf-extractor mock-pages [{"width":612,"height":792,"plainText":"Receipt\sline\sone","words":[{"text":"Receipt\sline\sone","x0":40,"x1":150,"top":50,"bottom":62}]}]
+pdf-extractor: mocked (1 page)
+> pdf-extractor mock-fallback Receipt\sprose\sfallback\stext
+pdf-extractor: fallback set
+> convert --ext .pdf --text %PDF-1.4\nprose
+status: ok
+markdown: "Receipt prose fallback text"
+
+# PD-9, D28: Fall back to plain-text extraction when structured extraction fails for a non-limit reason
+> pdf-extractor fail-structured-next layout\sparser\serror Recovered\splain\stext
+pdf-extractor: will fail next structured call
+> convert --ext .pdf --text %PDF-1.4\nfallback
+status: ok
+markdown: "Recovered plain text"
+
+# PD-9, D28: Fall back to plain-text extraction when structured extraction produces empty text
+> pdf-extractor mock-pages [{"width":612,"height":792,"plainText":"","words":[]}]
+pdf-extractor: mocked (1 page)
+> pdf-extractor mock-fallback Plain\stext\safter\sempty\sstructured
+pdf-extractor: fallback set
+> convert --ext .pdf --text %PDF-1.4\nempty-structured
+status: ok
+markdown: "Plain text after empty structured"
+
+# PD-12, D6, D29, I3, I5: Refuse table output exceeding maxOutputChars before padding and without fallback, and enforce shared character budget across structured and fallback extraction
+> register-converter GenericPdfFallback --priority generic --ext .pdf --template Fallback:\s{{text}}
+registered: GenericPdfFallback (generic)
+> pdf-extractor mock-pages [{"width":612,"height":792,"plainText":"Code\sName\sPrice\\nA1\sBolt\s$5","words":[{"text":"Code","x0":40,"x1":70,"top":50,"bottom":62},{"text":"Name","x0":160,"x1":195,"top":50,"bottom":62},{"text":"Price","x0":300,"x1":335,"top":50,"bottom":62},{"text":"A1","x0":40,"x1":55,"top":70,"bottom":82},{"text":"Bolt","x0":160,"x1":185,"top":70,"bottom":82},{"text":"$5","x0":300,"x1":315,"top":70,"bottom":82}]}]
+pdf-extractor: mocked (1 page)
+> convert --ext .pdf --pdf-max-output-chars 40 --text %PDF-1.4\ntable-limit
+error: resource_limit_exceeded: PDF output exceeds maxOutputChars limit (40 chars)
+> pdf-extractor mock-pages [{"width":612,"height":792,"plainText":"Short\sprose","words":[{"text":"Short\sprose","x0":40,"x1":100,"top":50,"bottom":62}]}]
+pdf-extractor: mocked (1 page)
+> pdf-extractor mock-fallback Fallback\stext\sexceeding\sshared\stotal\sbudget
+pdf-extractor: fallback set
+> convert --ext .pdf --pdf-max-total-chars 25 --text %PDF-1.4\nshared-budget
+error: resource_limit_exceeded: PDF exceeds maxTotalChars limit (25 chars)

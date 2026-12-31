@@ -147,6 +147,152 @@ describe('upstream microsoft/markitdown v0.1.10 fixture parity (D18, D22)', () =
     expect(result.value.markdown).toMatch(/\$\$(.+?)\$\$/);
   });
 
+  it('returns empty Markdown for image-only scanned PDF MEDRPT-2024-PAT-3847_medical_report_scan.pdf without OCR (PD-5, D12, D22, D28)', async () => {
+    const bytes = readFixtureBytes('MEDRPT-2024-PAT-3847_medical_report_scan.pdf');
+    const result = await convert(createDefaultRegistry(), {
+      kind: 'bytes',
+      bytes,
+      streamInfo: { mediaType: 'application/pdf' },
+    });
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        markdown: '',
+        warnings: [],
+      },
+    });
+  });
+
+  it('preserves borderless table positions and exact SKU-8847 count without duplication in SPARSE-2024-INV-1234_borderless_table.pdf (PD-7, D22, D28)', async () => {
+    const bytes = readFixtureBytes('SPARSE-2024-INV-1234_borderless_table.pdf');
+    const result = await convert(createDefaultRegistry(), {
+      kind: 'bytes',
+      bytes,
+      streamInfo: { mediaType: 'application/pdf' },
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    const md = result.value.markdown;
+    const skuCount = md.split('SKU-8847').length - 1;
+    expect(skuCount).toBe(3);
+
+    const headerPos = md.indexOf('Prepared By: Sarah Martinez');
+    const firstTablePos = md.indexOf('| Product Code');
+    const variancePos = md.indexOf('Variance Analysis:');
+    const extendedPos = md.indexOf('Extended Inventory Review:');
+    const secondTablePos = md.indexOf('Category', extendedPos);
+    const recsPos = md.indexOf('Recommendations:');
+
+    expect(headerPos).toBeGreaterThan(-1);
+    expect(firstTablePos).toBeGreaterThan(headerPos);
+    expect(variancePos).toBeGreaterThan(firstTablePos);
+    expect(extendedPos).toBeGreaterThan(variancePos);
+    expect(secondTablePos).toBeGreaterThan(extendedPos);
+    expect(recsPos).toBeGreaterThan(secondTablePos);
+  });
+
+  it('renders multipage invoice cells in aligned pipe columns and keeps receipt and academic PDFs table-free (PD-7, PD-8, D22, D28)', async () => {
+    const registry = createDefaultRegistry();
+
+    const invoice = await convert(registry, {
+      kind: 'bytes',
+      bytes: readFixtureBytes('REPAIR-2022-INV-001_multipage.pdf'),
+      streamInfo: { mediaType: 'application/pdf' },
+    });
+    expect(invoice.ok).toBe(true);
+    if (invoice.ok) {
+      expect(invoice.value.markdown).toMatch(/\| Insured name\s*\|/);
+      expect(invoice.value.markdown).toMatch(/\| Gabriel Diaz\s*\|/);
+      expect(invoice.value.markdown).toMatch(/\| Year\s*\|/);
+      expect(invoice.value.markdown).toMatch(/\| 2022\s*\|/);
+      expect(invoice.value.markdown).toContain('Bruce Wayne');
+      expect(invoice.value.markdown).toContain('211,522');
+    }
+
+    const receipt = await convert(registry, {
+      kind: 'bytes',
+      bytes: readFixtureBytes('RECEIPT-2024-TXN-98765_retail_purchase.pdf'),
+      streamInfo: { mediaType: 'application/pdf' },
+    });
+    expect(receipt.ok).toBe(true);
+    if (receipt.ok) {
+      const pipeRows = receipt.value.markdown
+        .split('\n')
+        .filter((line) => line.trim().startsWith('|') && line.trim().endsWith('|'));
+      expect(pipeRows).toEqual([]);
+    }
+
+    const paper = await convert(registry, {
+      kind: 'bytes',
+      bytes: readFixtureBytes('test.pdf'),
+      streamInfo: { mediaType: 'application/pdf' },
+    });
+    expect(paper.ok).toBe(true);
+    if (paper.ok) {
+      expect(paper.value.markdown).not.toContain('|');
+      expect(paper.value.markdown).toContain('Large language models');
+      expect(paper.value.markdown).toContain('multi-agent');
+    }
+  });
+
+  it('emits consistent column counts across every Markdown pipe table in all 10 synced upstream PDFs (PD-7, D22, D28)', async () => {
+    const registry = createDefaultRegistry();
+    const pdfVectors = CORE_UPSTREAM_VECTORS.filter((v) => v.filename.endsWith('.pdf'));
+    expect(pdfVectors.length).toBe(10);
+
+    for (const vector of pdfVectors) {
+      const result = await convert(registry, {
+        kind: 'bytes',
+        bytes: readFixtureBytes(vector.filename),
+        streamInfo: { mediaType: 'application/pdf' },
+      });
+      expect(result.ok).toBe(true);
+      if (!result.ok) continue;
+
+      const lines = result.value.markdown.split('\n');
+      let currentTableCols: number | undefined;
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
+          const cols = trimmed.split('|').length - 2;
+          if (currentTableCols === undefined) {
+            currentTableCols = cols;
+          } else {
+            expect(cols, `${vector.filename}: inconsistent table column count on "${trimmed}"`).toBe(currentTableCols);
+          }
+        } else {
+          currentTableCols = undefined;
+        }
+      }
+    }
+  });
+
+  it('merges MasterFormat partial numbering without isolated markers in masterformat_partial_numbering.pdf (PD-10, D22, D28)', async () => {
+    const result = await convert(createDefaultRegistry(), {
+      kind: 'bytes',
+      bytes: readFixtureBytes('masterformat_partial_numbering.pdf'),
+      streamInfo: { mediaType: 'application/pdf' },
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    const md = result.value.markdown;
+    expect(md.trim().length).toBeGreaterThan(100);
+
+    const isolatedMarkers = md
+      .split('\n')
+      .map((line) => line.replace(/\|/g, '').trim())
+      .filter((cleaned) => /^\.\d+$/.test(cleaned));
+    expect(isolatedMarkers).toEqual([]);
+
+    expect(md).toMatch(/\.1\s+The intent/);
+    expect(md).toMatch(/\.2\s+Available information/);
+
+    const mergedMatches = md.match(/\.\d+\s+[A-Za-z]/g) ?? [];
+    expect(mergedMatches.length).toBeGreaterThanOrEqual(2);
+  });
+
   it('preserves full namespaced <ns3:encoded> article bodies in upstream test_rss.xml (CC-14, D17)', async () => {
     const bytes = readFixtureBytes('test_rss.xml');
     const result = await convert(createDefaultRegistry(), {

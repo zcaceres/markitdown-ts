@@ -5,6 +5,7 @@ import type {
   ConversionOptions,
   Converter,
   ConverterPriority,
+  PdfLimits,
   SourceInput,
   StreamInfo,
 } from '../../src/conversion/nouns.ts';
@@ -86,6 +87,13 @@ const parsePositiveNumberFlag = (flag: string, raw: string): Result<number, stri
   return ok(value);
 };
 
+const parseRawNumberFlag = (flag: string, raw: string): Result<number, string> => {
+  if (!/^-?\d+(?:\.\d+)?$/.test(raw)) {
+    return err(`invalid value for ${flag}: "${raw}"`);
+  }
+  return ok(Number(raw));
+};
+
 const readFixtureBytes = (name: string): Result<Uint8Array, string> => {
   if (name.includes('/') || name.includes('\\') || name === '.' || name === '..' || name.includes('..')) {
     return err(`invalid fixture name: "${name}"`);
@@ -128,6 +136,10 @@ const parseConvertArgs = (args: readonly string[]): Result<ParsedConvertCommand,
   let maxTotalBytes: number | undefined;
   let maxEntries: number | undefined;
   let maxCompressionRatio: number | undefined;
+  let pdfMaxInputBytes: number | undefined;
+  let pdfMaxCharsPerPage: number | undefined;
+  let pdfMaxTotalChars: number | undefined;
+  let pdfMaxOutputChars: number | undefined;
   const styleMap: string[] = [];
 
   for (let i = 0; i < args.length; i++) {
@@ -195,6 +207,38 @@ const parseConvertArgs = (args: readonly string[]): Result<ParsedConvertCommand,
         maxCompressionRatio = parsed.value;
         break;
       }
+      case '--pdf-max-input-bytes': {
+        const raw = readStructuredValue('--pdf-max-input-bytes', args[++i]);
+        if (!raw.ok) return raw;
+        const parsed = parseRawNumberFlag('--pdf-max-input-bytes', raw.value);
+        if (!parsed.ok) return parsed;
+        pdfMaxInputBytes = parsed.value;
+        break;
+      }
+      case '--pdf-max-chars-per-page': {
+        const raw = readStructuredValue('--pdf-max-chars-per-page', args[++i]);
+        if (!raw.ok) return raw;
+        const parsed = parseRawNumberFlag('--pdf-max-chars-per-page', raw.value);
+        if (!parsed.ok) return parsed;
+        pdfMaxCharsPerPage = parsed.value;
+        break;
+      }
+      case '--pdf-max-total-chars': {
+        const raw = readStructuredValue('--pdf-max-total-chars', args[++i]);
+        if (!raw.ok) return raw;
+        const parsed = parseRawNumberFlag('--pdf-max-total-chars', raw.value);
+        if (!parsed.ok) return parsed;
+        pdfMaxTotalChars = parsed.value;
+        break;
+      }
+      case '--pdf-max-output-chars': {
+        const raw = readStructuredValue('--pdf-max-output-chars', args[++i]);
+        if (!raw.ok) return raw;
+        const parsed = parseRawNumberFlag('--pdf-max-output-chars', raw.value);
+        if (!parsed.ok) return parsed;
+        pdfMaxOutputChars = parsed.value;
+        break;
+      }
       case '--text': {
         const value = args[++i];
         if (value === undefined) return err('missing value for --text');
@@ -242,9 +286,17 @@ const parseConvertArgs = (args: readonly string[]): Result<ParsedConvertCommand,
     ...(maxCompressionRatio !== undefined ? { maxCompressionRatio } : {}),
   };
 
+  const pdfLimits: Partial<PdfLimits> = {
+    ...(pdfMaxInputBytes !== undefined ? { maxInputBytes: pdfMaxInputBytes } : {}),
+    ...(pdfMaxCharsPerPage !== undefined ? { maxCharsPerPage: pdfMaxCharsPerPage } : {}),
+    ...(pdfMaxTotalChars !== undefined ? { maxTotalChars: pdfMaxTotalChars } : {}),
+    ...(pdfMaxOutputChars !== undefined ? { maxOutputChars: pdfMaxOutputChars } : {}),
+  };
+
   const options: ConversionOptions = {
     ...(keepDataUris ? { keepDataUris: true } : {}),
     ...(Object.keys(archiveLimits).length > 0 ? { archiveLimits } : {}),
+    ...(Object.keys(pdfLimits).length > 0 ? { pdfLimits } : {}),
     ...(styleMap.length > 0 ? { styleMap } : {}),
   };
 
@@ -268,7 +320,7 @@ export const supportedFormatsCommand: Command = {
 export const convertCommand: Command = {
   kind: 'domain',
   usage:
-    'convert [--ext <ext>] [--media-type <media-type>] [--charset <charset>] [--stream] [--keep-data-uris] [--style-map <rule>...] [--max-member-bytes <n>] [--max-total-bytes <n>] [--max-entries <n>] [--max-ratio <n>] (--text <escaped> | --hex <hex> | --fixture <name>)',
+    'convert [--ext <ext>] [--media-type <media-type>] [--charset <charset>] [--stream] [--keep-data-uris] [--style-map <rule>...] [--max-member-bytes <n>] [--max-total-bytes <n>] [--max-entries <n>] [--max-ratio <n>] [--pdf-max-input-bytes <n>] [--pdf-max-chars-per-page <n>] [--pdf-max-total-chars <n>] [--pdf-max-output-chars <n>] (--text <escaped> | --hex <hex> | --fixture <name>)',
   summary: 'convert a byte or stream source input into normalized Markdown',
   run: async (args, world) => {
     const parsed = parseConvertArgs(args);
