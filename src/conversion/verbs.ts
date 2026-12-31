@@ -6,9 +6,11 @@ import type {
   Converter,
   ConverterRegistry,
   FailedAttempt,
+  PdfLimits,
   SourceInput,
   StreamInfo,
 } from './nouns.ts';
+import { hasPdfHeader, hasZipSignature, isPdfStreamInfoHint, resolvePdfLimits } from './pdf.ts';
 import { sniffMagicBytes } from './sniff.ts';
 
 const EXTENSION_TO_MEDIA_TYPE: Readonly<Record<string, string>> = {
@@ -70,6 +72,7 @@ const MEDIA_TYPE_TO_EXTENSION: Readonly<Record<string, string>> = {
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
   'application/x-epub+zip': '.epub',
   'application/x-ipynb+json': '.ipynb',
+  'application/x-pdf': '.pdf',
   'application/xhtml+xml': '.html',
   'application/xml': '.xml',
   'application/zip': '.zip',
@@ -183,7 +186,11 @@ const resolveStreamInfoGuesses = (bytes: Uint8Array, base: StreamInfo): readonly
   return guesses;
 };
 
-const readStreamBytes = async (stream: ReadableStream<Uint8Array>): Promise<Result<Uint8Array, ConversionError>> => {
+const readStreamBytes = async (
+  stream: ReadableStream<Uint8Array>,
+  streamInfo: StreamInfo,
+  pdfLimits: PdfLimits,
+): Promise<Result<Uint8Array, ConversionError>> => {
   if (stream.locked) {
     return err({
       kind: 'invalid_input',
@@ -193,14 +200,39 @@ const readStreamBytes = async (stream: ReadableStream<Uint8Array>): Promise<Resu
 
   const reader = stream.getReader();
   const chunks: Uint8Array[] = [];
+  const prefix = new Uint8Array(8);
+  let prefixLen = 0;
   let totalLength = 0;
+  const pdfHinted = isPdfStreamInfoHint(enrichStreamInfo(streamInfo));
 
   try {
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
-      chunks.push(value);
+
+      if (prefixLen < prefix.byteLength && value.byteLength > 0) {
+        const take = Math.min(prefix.byteLength - prefixLen, value.byteLength);
+        prefix.set(value.subarray(0, take), prefixLen);
+        prefixLen += take;
+      }
+
       totalLength += value.byteLength;
+      const excludedZip = prefixLen >= 4 && hasZipSignature(prefix.subarray(0, 4));
+      const recognizedPdfHeader = !excludedZip && prefixLen >= 5 && hasPdfHeader(prefix.subarray(0, 5));
+
+      if (
+        totalLength > pdfLimits.maxInputBytes &&
+        !excludedZip &&
+        (recognizedPdfHeader || (pdfHinted && prefixLen >= 4))
+      ) {
+        await reader.cancel().catch(() => {});
+        return err({
+          kind: 'resource_limit_exceeded',
+          message: `PDF input exceeds maxInputBytes limit (${pdfLimits.maxInputBytes} bytes)`,
+        });
+      }
+
+      chunks.push(value);
     }
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
@@ -212,6 +244,15 @@ const readStreamBytes = async (stream: ReadableStream<Uint8Array>): Promise<Resu
     reader.releaseLock();
   }
 
+  const excludedZip = prefixLen >= 4 && hasZipSignature(prefix.subarray(0, 4));
+  const recognizedPdfHeader = !excludedZip && prefixLen >= 5 && hasPdfHeader(prefix.subarray(0, 5));
+  if (totalLength > pdfLimits.maxInputBytes && !excludedZip && (recognizedPdfHeader || pdfHinted)) {
+    return err({
+      kind: 'resource_limit_exceeded',
+      message: `PDF input exceeds maxInputBytes limit (${pdfLimits.maxInputBytes} bytes)`,
+    });
+  }
+
   const combined = new Uint8Array(totalLength);
   let offset = 0;
   for (const chunk of chunks) {
@@ -221,12 +262,12 @@ const readStreamBytes = async (stream: ReadableStream<Uint8Array>): Promise<Resu
   return ok(combined);
 };
 
-const resolveBytes = async (input: SourceInput): Promise<Result<Uint8Array, ConversionError>> => {
+const resolveBytes = async (input: SourceInput, pdfLimits: PdfLimits): Promise<Result<Uint8Array, ConversionError>> => {
   switch (input.kind) {
     case 'bytes':
       return ok(input.bytes);
     case 'stream':
-      return readStreamBytes(input.stream);
+      return readStreamBytes(input.stream, input.streamInfo ?? {}, pdfLimits);
     default:
       return input satisfies never;
   }
@@ -272,13 +313,16 @@ export const registerConverter = (
   });
 };
 
-/** Convert a byte or stream Source Input into a normalized Conversion Result (D4, D5, D8, D10, D21, I1, I2, I5). */
+/** Convert a byte or stream Source Input into a normalized Conversion Result (D4, D5, D8, D10, D21, D29, I1, I2, I5). */
 export const convert = async (
   registry: ConverterRegistry,
   input: SourceInput,
   options: ConversionOptions = {},
 ): Promise<Result<ConversionResult, ConversionError>> => {
-  const resolvedBytes = await resolveBytes(input);
+  const resolvedPdfLimits = resolvePdfLimits(options.pdfLimits);
+  if (!resolvedPdfLimits.ok) return err(resolvedPdfLimits.error);
+
+  const resolvedBytes = await resolveBytes(input, resolvedPdfLimits.value);
   if (!resolvedBytes.ok) return resolvedBytes;
 
   const bytes = resolvedBytes.value;

@@ -1,7 +1,7 @@
 # OD-1, D2, D8: Built-in Supported Formats includes XLSX and XLS alongside DOCX, EPUB, and core text formats
 > supported-formats
-extensions: .atom .cfg .conf .csv .docx .env .epub .htm .html .ini .ipynb .json .jsonl .log .markdown .md .msg .pptx .rss .text .toml .txt .xls .xlsx .xml .yaml .yml
-media-types: application/atom+xml application/csv application/epub application/epub+zip application/excel application/json application/markdown application/rss+xml application/vnd.ms-excel application/vnd.ms-outlook application/vnd.openxmlformats-officedocument.presentationml.presentation application/vnd.openxmlformats-officedocument.spreadsheetml.sheet application/vnd.openxmlformats-officedocument.wordprocessingml.document application/x-epub+zip application/x-ipynb+json application/xhtml+xml application/xml text/* text/csv text/html
+extensions: .atom .cfg .conf .csv .docx .env .epub .htm .html .ini .ipynb .json .jsonl .log .markdown .md .msg .pdf .pptx .rss .text .toml .txt .xls .xlsx .xml .yaml .yml
+media-types: application/atom+xml application/csv application/epub application/epub+zip application/excel application/json application/markdown application/pdf application/rss+xml application/vnd.ms-excel application/vnd.ms-outlook application/vnd.openxmlformats-officedocument.presentationml.presentation application/vnd.openxmlformats-officedocument.spreadsheetml.sheet application/vnd.openxmlformats-officedocument.wordprocessingml.document application/x-epub+zip application/x-ipynb+json application/x-pdf application/xhtml+xml application/xml text/* text/csv text/html
 
 # OD-2, OD-11, D1, D10, D24, D26, I1: Sniff and convert a hintless multi-sheet XLSX workbook into per-sheet Markdown tables
 > convert --fixture test.xlsx
